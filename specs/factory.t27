@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/factory.t27 -- the law of the application factory: what a client may declare, when an application may be
+// built from it, and how every built application behaves. The host (factory/, app/) reads and draws; it decides
+// nothing. The functions below are compiled to WebAssembly and run inside every application, the same bytes that
+// the tests run.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module factory {
+    pub const KIND : str = "factory";
+    pub const ID : str = "factory";
+    pub const VERSION : u8 = 1;
+
+    // ---- What an application is made of ------------------------------------------------
+    // story: slides in star particles that the scroll moves. objects: what the client offers. form: a request.
+    // board: a game on squares whose rule is in the client's own spec.
+    pub const SCREEN_KINDS : [4]str = ["story", "objects", "form", "board"];
+    pub const FIELD_KINDS : [5]str = ["object", "choice", "text", "date", "contact"];
+    pub const LANGS : [2]str = ["en", "ru"];
+    pub const LANG_FIRST : str = "en";
+
+    // ---- Limits ------------------------------------------------------------------------
+    pub const SCREENS_MIN : u32 = 2;
+    pub const SCREENS_MAX : u32 = 5;
+    pub const SLIDES_MIN : u32 = 2;
+    pub const SLIDES_MAX : u32 = 7;
+    pub const OBJECTS_MAX : u32 = 27;
+    pub const FIELDS_MAX : u32 = 9;
+    // Letters of particles read well from about thirty pixels up, so a slide is short.
+    pub const WORD_MAX : u32 = 24;
+    pub const TAB_MAX : u32 = 12;
+    pub const TEXT_MAX : u32 = 400;
+    pub const DAYS_AHEAD_MAX : i32 = 730;
+    pub const DIGITS_MIN : u32 = 7;
+    pub const DIGITS_MAX : u32 = 15;
+    pub const HANDLE_MIN : u32 = 5;
+    pub const HANDLE_MAX : u32 = 32;
+
+    // ---- The screen of a phone ---------------------------------------------------------
+    pub const TOUCH_MIN : u32 = 44;
+    pub const PHONE_WIDTHS : [3]u32 = [320, 390, 430];
+    pub const COLUMN_MAX : u32 = 560;
+    // Outside the story the drawing takes this share of the height, in percent, and scrolls away with the page.
+    pub const HEAD_PCT : u32 = 42;
+    pub const STORY_TRACK_PCT : u32 = 85;
+    pub const STORY_HOLD_PCT : u32 = 24;
+    pub const LETTER_MIN : u32 = 30;
+    pub const LETTER_MAX : u32 = 104;
+    // The same grains fly from one screen into the next for so long.
+    pub const FLY_MS : u32 = 900;
+    pub const FRAMES_MIN : u32 = 30;
+
+    // ---- Is there enough to build from? ------------------------------------------------
+    pub fn screens_ok(count : u32) -> bool {
+        return count >= SCREENS_MIN and count <= SCREENS_MAX;
+    }
+    pub fn slides_ok(count : u32) -> bool {
+        return count >= SLIDES_MIN and count <= SLIDES_MAX;
+    }
+    pub fn word_ok(letters : u32) -> bool {
+        return letters >= 1 and letters <= WORD_MAX;
+    }
+    // A client that forbids nothing has not been thought through: the spec is sent back.
+    pub fn complete(never_words : u32, tests : u32) -> bool {
+        return never_words >= 1 and tests >= 3;
+    }
+
+    // ---- A field -----------------------------------------------------------------------
+    pub fn text_ok(length : u32, needed : bool) -> bool {
+        if (length > TEXT_MAX) { return false; }
+        if (needed) { return length >= 1; }
+        return true;
+    }
+    pub fn date_ok(days_from_today : i32) -> bool {
+        return days_from_today >= 0 and days_from_today <= DAYS_AHEAD_MAX;
+    }
+    // A telephone number, or a Telegram name that starts with @.
+    pub fn contact_ok(digits : u32, handle : u32) -> bool {
+        if (handle > 0) { return handle >= HANDLE_MIN and handle <= HANDLE_MAX; }
+        return digits >= DIGITS_MIN and digits <= DIGITS_MAX;
+    }
+    // A field that is not on the screen can neither stop a request nor travel with it.
+    pub fn field_blocks(shown : bool, needed : bool, filled : bool, valid : bool) -> bool {
+        if (!shown) { return false; }
+        if (!filled) { return needed; }
+        return !valid;
+    }
+    pub fn field_travels(shown : bool, filled : bool) -> bool {
+        return shown and filled;
+    }
+
+    // ---- A request ---------------------------------------------------------------------
+    pub fn may_send(blocking : u32) -> bool {
+        return blocking == 0;
+    }
+    // "Sent" is said only when somebody received it. 1 sent, 0 not sent.
+    pub fn says_sent(has_receiver : bool, receiver_said_yes : bool) -> bool {
+        return has_receiver and receiver_said_yes;
+    }
+
+    // ---- Tests -------------------------------------------------------------------------
+    test "an application has two to five screens" {
+        assert(!screens_ok(1));
+        assert(screens_ok(2));
+        assert(screens_ok(5));
+        assert(!screens_ok(6));
+    }
+    test "a slide has a short word" {
+        assert(!word_ok(0));
+        assert(word_ok(24));
+        assert(!word_ok(25));
+        assert(!slides_ok(1));
+        assert(slides_ok(7));
+        assert(!slides_ok(8));
+    }
+    test "a client without prohibitions or tests is sent back" {
+        assert(!complete(0, 5));
+        assert(!complete(1, 2));
+        assert(complete(1, 3));
+    }
+    test "a text is as long as it may be and not empty when it is needed" {
+        assert(!text_ok(0, true));
+        assert(text_ok(0, false));
+        assert(text_ok(400, true));
+        assert(!text_ok(401, false));
+    }
+    test "a date is today or later, within two years" {
+        assert(!date_ok(-1));
+        assert(date_ok(0));
+        assert(date_ok(730));
+        assert(!date_ok(731));
+    }
+    test "a contact is a number or a name" {
+        assert(!contact_ok(6, 0));
+        assert(contact_ok(7, 0));
+        assert(contact_ok(15, 0));
+        assert(!contact_ok(16, 0));
+        assert(!contact_ok(11, 4));
+        assert(contact_ok(0, 5));
+        assert(contact_ok(0, 32));
+        assert(!contact_ok(0, 33));
+    }
+    test "a hidden field neither stops a request nor travels with it" {
+        assert(!field_blocks(false, true, false, false));
+        assert(!field_travels(false, true));
+        assert(field_blocks(true, true, false, false));
+        assert(!field_blocks(true, false, false, false));
+        assert(field_blocks(true, false, true, false));
+        assert(!field_blocks(true, true, true, true));
+        assert(field_travels(true, true));
+        assert(!field_travels(true, false));
+    }
+    test "a request goes only when nothing stops it" {
+        assert(may_send(0));
+        assert(!may_send(1));
+    }
+    test "sent is said only when somebody received it" {
+        assert(!says_sent(false, true));
+        assert(!says_sent(true, false));
+        assert(says_sent(true, true));
+    }
+    test "a finger finds what it presses" {
+        assert(TOUCH_MIN == 44);
+        assert(STORY_HOLD_PCT * 2 < 100);
+        assert(LETTER_MIN < LETTER_MAX);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

@@ -1,0 +1,14 @@
+{
+  "name": "t27-apps-factory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node factory/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "accept": "node tests/accept.mjs"
+  },
+  "devDependencies": { "esbuild": "0.25.12", "lucide-static": "0.552.0", "playwright": "1.56.1" }
+}

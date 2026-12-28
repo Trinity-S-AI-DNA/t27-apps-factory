@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/teahouse.t27 -- an invented client, for the tests and for whoever writes the next spec. Russian:
+// words/teahouse.ru.json.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module teahouse {
+    pub const KIND : str = "app";
+    pub const ID : str = "teahouse";
+    pub const VERSION : u8 = 1;
+    pub const NAME : str = "Quiet Tea";
+    pub const MARK : str = "cup";
+
+    pub const SCREEN_IDS : [3]str = ["home", "teas", "table"];
+    pub const SCREEN_KINDS : [3]str = ["story", "objects", "form"];
+    pub const SCREEN_TABS : [3]str = ["Home", "Teas", "Table"];
+    pub const SCREEN_WORDS : [3]str = ["", "Our teas", "Your table"];
+    pub const SCREEN_LINES : [3]str = ["", "Choose a tea for your table.", "We keep the table for you."];
+    pub const SCREEN_MARKS : [3]str = ["house", "cup", "send"];
+
+    pub const SLIDE_WORDS : [2]str = ["Quiet Tea", "Slow down"];
+    pub const SLIDE_LINES : [2]str = ["A small room with a big kettle.", "Nobody hurries here."];
+    pub const SLIDE_MARKS : [2]str = ["cup", "heart"];
+
+    pub const OBJ_IDS : [2]str = ["green", "ceremony"];
+    pub const OBJ_NAMES : [2]str = ["Green tea", "Tea ceremony"];
+    pub const OBJ_NOTES : [2]str = ["A pot for the table", "An hour with a master"];
+    pub const OBJ_MARKS : [2]str = ["cup", "star"];
+    pub const OBJ_OPENS : str = "table";
+    pub const OBJ_FIELD : str = "what";
+
+    pub const FIELD_IDS : [5]str = ["what", "people", "when", "words", "contact"];
+    pub const FIELD_KINDS : [5]str = ["object", "choice", "date", "text", "contact"];
+    pub const FIELD_ASKS : [5]str = ["What will you have?", "How many of you?", "What day?", "Any wishes?", "How do we answer you?"];
+    pub const FIELD_HINTS : [5]str = ["", "", "", "By the window, for example", "Phone or @name in Telegram"];
+    pub const FIELD_NEEDED : [5]bool = [true, true, true, false, true];
+    pub const FIELD_PICKS : [5]str = ["", "One|Two|Three or more", "", "", ""];
+    pub const FIELD_IF : [5]str = ["", "what=ceremony", "", "", ""];
+    pub const SEND : str = "Keep the table";
+
+    pub const NEVER : [2]str = ["guarantee", "cure"];
+
+    test "a tea is chosen for a table" {
+        assert(OBJ_OPENS == SCREEN_IDS[2]);
+        assert(OBJ_FIELD == FIELD_IDS[0]);
+    }
+    test "only a ceremony asks how many people come" {
+        assert(FIELD_IF[1] == "what=ceremony");
+    }
+    test "a table without a way to answer is not kept" {
+        assert(FIELD_KINDS[4] == "contact");
+        assert(FIELD_NEEDED[4]);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

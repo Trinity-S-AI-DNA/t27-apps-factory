@@ -1,0 +1,7 @@
+{
+  "house": "house", "layers": "layers", "send": "send", "calendar": "calendar-days", "dice": "dices", "building": "building-2",
+  "palmtree": "tree-palm", "key": "key-round", "sparkles": "sparkles", "briefcase": "briefcase", "user": "user-round",
+  "wrench": "wrench", "crown": "crown", "party": "party-popper", "music": "music", "heart": "heart", "mic": "mic",
+  "flower": "flower-2", "grid": "grid-3x3", "arrow": "move-up-right", "star": "star", "check": "check", "book": "book-open", "cup": "coffee",
+  "snake": "<path d=\"M4 20c0-3 3-4 6-4s6-1 6-4-3-4-6-4-5-1-5-3 2-2.500 4-2.500h6\"/><circle cx=\"17.500\" cy=\"3\" r=\"1.500\"/>"
+}

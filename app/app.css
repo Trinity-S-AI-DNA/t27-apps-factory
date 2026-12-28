@@ -1,0 +1,89 @@
+/* Places only. How a control looks is kit/controls.css, which is written from kit-controls.t27. */
+@font-face { font-family: Outfit; font-weight: 100 900; src: url(OUTFIT) format('woff2'); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+body { color: var(--kit-metal); font: 400 16px/1.45 Outfit, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--kit-metal); outline-offset: 3px; }
+h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+.plate, .plate > svg { position: fixed; inset: 0; width: 100%; height: 100dvh; }
+.plate { pointer-events: none; }
+.mark { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.bar { position: fixed; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 10px) 20px 10px; background: linear-gradient(#000 78%, transparent); }
+.bar b { font: 500 13px var(--kit-mono); letter-spacing: .14em; text-transform: uppercase; }
+.bar .kit-quiet { min-height: var(--kit-touch); padding: 0 18px; background: #000; }
+.tabs { position: fixed; z-index: 2; inset: auto 0 0; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid var(--kit-hair); }
+.tab { flex: 1; max-width: 180px; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 4px; color: #888; font: 500 12px Outfit, system-ui, sans-serif; background: none; border: 0; border-top: 2px solid transparent; }
+.tab[aria-current] { color: var(--kit-metal); border-top-color: var(--kit-metal); }
+
+main { position: relative; z-index: 1; }
+.screen:not(.screen--story) { max-width: 560px; margin: 0 auto; padding: 42dvh 20px calc(env(safe-area-inset-bottom, 0px) + 96px); }
+.wide { width: 100%; min-height: 52px; font-size: 16px; }
+.head { text-align: center; padding-bottom: 24px; }
+.lead { color: #c8c8c8; font-size: 18px; text-wrap: balance; }
+h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.track { height: calc(100dvh * (1 + (var(--slides) - 1) * var(--step) / 100)); }
+.stage { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 24px; padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 92px); text-align: center; }
+.stage .wide { max-width: 320px; }
+.slides { display: grid; width: 100%; max-width: 520px; }
+.slides article { grid-area: 1 / 1; opacity: 0; transition: opacity .35s ease; }
+.slides article.is-now { opacity: 1; }
+.slides h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.slides p { color: #c8c8c8; font-size: clamp(17px, 2.2vw, 22px); text-wrap: balance; }
+
+.objects { display: grid; gap: 12px; }
+.object { font-family: inherit; line-height: 1.35; width: 100%; min-height: 76px; display: flex; align-items: center; gap: 16px; padding: 14px 18px; text-align: left; }
+.screen .object, .screen .kit-chip, .done .kit-quiet { background-color: #000 !important; }
+.object span { display: grid; gap: 2px; min-width: 0; }
+.object b { font-weight: 500; font-size: 17px; color: var(--kit-metal); }
+.object small { font-size: 14px; color: var(--kit-muted); }
+form, .field { display: grid; gap: 10px; }
+form { gap: 26px; }
+.ask { font-size: 17px; font-weight: 500; }
+.ask i { color: var(--kit-muted); font-style: normal; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips .kit-chip { min-height: var(--kit-touch); }
+.field .kit-field { width: 100%; min-height: 52px; padding: 13px 16px; color-scheme: dark; resize: none; }
+.field [aria-invalid='true'] { border-color: var(--kit-metal); }
+.wrong { font-size: 14px; color: var(--kit-metal); }
+.wrong::before { content: '! '; font-weight: 700; }
+.done { display: grid; gap: 20px; outline: none; }
+.done h2 { font-size: 26px; font-weight: 600; text-align: center; }
+.done dt { color: var(--kit-muted); font-size: 14px; }
+.done dd { margin: 2px 0 14px; font-size: 17px; overflow-wrap: anywhere; }
+.note { padding: 14px 16px; color: #c8c8c8; border: 1px solid var(--kit-line); border-radius: var(--kit-field-radius); }
+
+.play { display: grid; gap: 16px; margin-bottom: 24px; }
+.told { min-height: 52px; display: grid; gap: 2px; align-content: center; text-align: center; }
+.told b { font-size: 20px; font-weight: 600; }
+.told span { color: var(--kit-muted); }
+.board { position: relative; background: #000; }
+.board ol { display: grid; grid-template-columns: repeat(var(--columns), 1fr); }
+.board li { aspect-ratio: 1; display: grid; place-items: center; color: #b8b8b8; font: 500 12px var(--kit-mono); text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000; border: 1px solid #1c1c1c; margin: -0.5px; position: relative; z-index: 2; }
+.board li.is-here { color: #000; font-weight: 700; background: var(--kit-metal); border-radius: 50%; text-shadow: none; }
+.board svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; }
+.arrow, #tip path { stroke: #f8f8f8; stroke-width: .35; opacity: .5; }
+#tip path { stroke-width: 1; }
+.snake { stroke: #777; stroke-width: .9; stroke-linecap: round; opacity: .4; }
+.snake-head { fill: #777; opacity: .5; }
+
+/* The grains leave the old words first, then the new screen is read. */
+@keyframes arrive { from { opacity: 0; } }
+.screen:not(.screen--story) { animation: arrive .35s ease .5s backwards; }
+.is-still .screen { animation: none; }
+
+/* No particles here: every word stands as plain text. */
+.is-still .plate { display: none; }
+.is-still .screen:not(.screen--story) { padding-top: 96px; }
+.is-still h1, .is-still .slides h2 { position: static; width: auto; height: auto; clip-path: none; }
+.is-still h1 { font-size: clamp(30px, 6vw, 48px); font-weight: 700; line-height: 1.1; text-align: center; margin-bottom: 14px; text-wrap: balance; }
+.is-still .track { height: auto; }
+.is-still .stage { position: static; height: auto; min-height: 100dvh; padding-top: 96px; }
+.is-still .slides { gap: 22px; }
+.is-still .slides article { grid-area: auto; opacity: 1; }
+.is-still .slides h2 { font-size: 22px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
