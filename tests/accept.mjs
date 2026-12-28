@@ -27,9 +27,9 @@ const trip = (p, touch) => p.evaluate(([touch, wide]) => {
     .filter(e => { const r = e.getBoundingClientRect(); return r.right > wide + 0.5 || r.left < -0.5 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' }).map(e => e.textContent.trim().slice(0, 30))
   return { side: document.documentElement.scrollWidth - wide, small, cut }
 }, [touch, p.viewportSize().width])
-/** The picture of the particles, as a coarse grid of light. */
+/** The picture of the particles alone, as a coarse grid of light: the text of the page must not pass for grains. */
 const light = async p => {
-  const png = (await p.screenshot({ scale: 'css' })).toString('base64')
+  const png = (await p.screenshot({ scale: 'css', style: 'main, .bar, .tabs { opacity: 0 !important }' })).toString('base64')
   return p.evaluate(async src => {
     const i = new Image(); i.src = `data:image/png;base64,${src}`; await i.decode()
     const k = document.createElement('canvas'); k.width = 39; k.height = 84
