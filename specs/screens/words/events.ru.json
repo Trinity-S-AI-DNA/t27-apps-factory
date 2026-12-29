@@ -1,0 +1,8 @@
+{
+  "Events": "События",
+  "the calendar: open events, newest first, closed ones hidden": "календарь: открытые события, свежие сверху, закрытые скрыты",
+  "one event with its programme": "одно событие с программой",
+  "one event, booked with an idempotency key": "одно событие, бронь с идемпотентным ключом",
+  "my bookings, newest first": "мои брони, свежие сверху",
+  "cancel a booking I hold": "отменить мою бронь"
+}

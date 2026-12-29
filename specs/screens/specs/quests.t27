@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/screens/specs/quests.t27 -- the quests screen, ported from the v2 screens of the agency app.
+// It declares what the screen shows and which endpoints, roles and fields it speaks.
+// The tenant key is client_id: every row belongs to exactly one client. No client brand lives here.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module quests_screen {
+    pub const KIND : str = "screen";
+    pub const ID : str = "quests";
+    pub const VERSION : u8 = 1;
+    pub const NAME : str = "Quests";
+
+    // ---- Tenant and auth ---------------------------------------------------------
+    pub const TENANT_KEY : str = "client_id";
+    pub const AUTH_HEADER : str = "x-telegram-init-data";
+    pub const ROLES : [3]str = ["guest", "member", "staff"];
+    pub const METHOD_KINDS : [3]str = ["GET", "POST", "PUT"];
+
+    // ---- Endpoints ---------------------------------------------------------------
+    // A booking is a POST with an idempotency key; a cancellation cancels a booking I hold.
+    pub const EP_IDS : [4]str = ["list", "book", "my-bookings", "cancel"];
+    pub const EP_METHODS : [4]str = ["GET", "POST", "GET", "POST"];
+    pub const EP_PATHS : [4]str = ["/api/quests", "/api/quests/:id/book", "/api/quests/my-bookings", "/api/quests/bookings/:id/cancel"];
+    pub const EP_ROLES : [4]str = ["guest", "member", "member", "member"];
+    pub const EP_NOTES : [4]str = [
+        "routes on the board, open to all",
+        "one route, booked with an idempotency key",
+        "my bookings, newest first",
+        "cancel a booking I hold"
+    ];
+
+    // ---- Fields the screen shows --------------------------------------------------
+    pub const FIELD_IDS : [5]str = ["title", "route", "start", "price", "slots"];
+    pub const FIELD_KINDS : [5]str = ["text", "text", "date", "text", "text"];
+    pub const FIELD_NEEDED : [5]bool = [true, true, true, true, false];
+
+    pub const NEVER : [3]str = ["guarantee", "sold out", "THB"];
+
+    // ---- Law -----------------------------------------------------------------------
+    pub fn role_ok(role : str) -> bool {
+        for (0..3) |i| { if (ROLES[i] == role) { return true; } }
+        return false;
+    }
+    pub fn method_ok(method : str) -> bool {
+        for (0..3) |i| { if (METHOD_KINDS[i] == method) { return true; } }
+        return false;
+    }
+    // The screen asks, the server answers: an endpoint is numbered and has a lawful role.
+    pub fn endpoint_ok(n : u32) -> bool {
+        return n < 4 and role_ok(EP_ROLES[n]);
+    }
+    // Booking leaves the screen only for a member: a bare guest may look, not book.
+    pub fn may_book(role : str) -> bool {
+        return role == "member" or role == "staff";
+    }
+
+    test "every endpoint has a method, a path and a role" {
+        for (0..4) |i| {
+            assert(method_ok(EP_METHODS[i]));
+            assert(role_ok(EP_ROLES[i]));
+        }
+    }
+    test "the four quests endpoints are the ported ones" {
+        assert(EP_PATHS[0] == "/api/quests");
+        assert(EP_PATHS[1] == "/api/quests/:id/book");
+        assert(EP_PATHS[2] == "/api/quests/my-bookings");
+        assert(EP_PATHS[3] == "/api/quests/bookings/:id/cancel");
+    }
+    test "booking needs a member and the tenant key travels" {
+        assert(!may_book("guest"));
+        assert(may_book("member"));
+        assert(TENANT_KEY == "client_id");
+        assert(endpoint_ok(0));
+        assert(!endpoint_ok(4));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

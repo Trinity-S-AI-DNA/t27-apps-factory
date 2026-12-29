@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/screens/specs/game.t27 -- the game screen, ported from the v2 screens of the agency app
+// (the board and the skate line share the high-score table).
+// The tenant key is client_id. No client brand lives here.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module game_screen {
+    pub const KIND : str = "screen";
+    pub const ID : str = "game";
+    pub const VERSION : u8 = 1;
+    pub const NAME : str = "Game";
+
+    // ---- Tenant and auth ---------------------------------------------------------
+    pub const TENANT_KEY : str = "client_id";
+    pub const AUTH_HEADER : str = "x-telegram-init-data";
+    pub const ROLES : [3]str = ["guest", "member", "staff"];
+    pub const METHOD_KINDS : [3]str = ["GET", "POST", "PUT"];
+
+    // ---- Endpoints ---------------------------------------------------------------
+    // A score POST is signed: it travels with the player's init data, never as a bare form.
+    pub const EP_IDS : [2]str = ["high-scores", "stars"];
+    pub const EP_METHODS : [2]str = ["GET", "POST"];
+    pub const EP_PATHS : [2]str = ["/api/game/high-scores", "/api/game/high-scores"];
+    pub const EP_ROLES : [2]str = ["guest", "member"];
+    pub const EP_NOTES : [2]str = [
+        "the table: one row per player, best score kept",
+        "a signed score for the table"
+    ];
+
+    // ---- Fields the screen shows --------------------------------------------------
+    pub const FIELD_IDS : [4]str = ["player", "score", "board", "stars"];
+    pub const FIELD_KINDS : [4]str = ["text", "text", "choice", "text"];
+    pub const FIELD_NEEDED : [4]bool = [true, true, false, false];
+
+    pub const NEVER : [3]str = ["guarantee", "cheapest", "THB"];
+
+    // ---- Law -----------------------------------------------------------------------
+    pub fn role_ok(role : str) -> bool {
+        for (0..3) |i| { if (ROLES[i] == role) { return true; } }
+        return false;
+    }
+    pub fn method_ok(method : str) -> bool {
+        for (0..3) |i| { if (METHOD_KINDS[i] == method) { return true; } }
+        return false;
+    }
+    // The table reads openly and writes only for a signed player.
+    pub fn may_post(role : str) -> bool {
+        return role == "member" or role == "staff";
+    }
+    pub fn endpoint_ok(n : u32) -> bool {
+        return n < 2 and role_ok(EP_ROLES[n]);
+    }
+
+    test "the table is a GET and a POST on one path" {
+        assert(EP_METHODS[0] == "GET");
+        assert(EP_METHODS[1] == "POST");
+        assert(EP_PATHS[0] == "/api/game/high-scores");
+        assert(EP_PATHS[1] == "/api/game/high-scores");
+    }
+    test "a score needs a signed member" {
+        assert(!may_post("guest"));
+        assert(may_post("member"));
+        assert(role_ok("staff"));
+        assert(!role_ok("owner"));
+    }
+    test "the tenant key travels with every row" {
+        assert(TENANT_KEY == "client_id");
+        assert(endpoint_ok(0));
+        assert(endpoint_ok(1));
+        assert(!endpoint_ok(2));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

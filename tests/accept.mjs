@@ -3,10 +3,11 @@
  * It presses what a person presses, in a real browser, and reads what stands on the screen. Every expectation comes
  * from the client's spec or from specs/factory.t27. Exit code 1 when anything is red or could not be measured.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { load, ROOT } from '../factory/spec.mjs'
 import { browser, open } from './browser.mjs'
+import { scanBuild } from './brand-scan.mjs'
 
 const [dir, id] = [resolve(process.argv[2] ?? 'examples'), process.argv[3] ?? 'teahouse']
 const file = join(ROOT, 'dist', `${id}.html`)
@@ -15,6 +16,9 @@ const ru = JSON.parse(readFileSync(join(dir, 'words', `${id}.ru.json`), 'utf8'))
 let red = 0, usedSoftwareGpu = false, gpuLabel = 'not measured'
 const say = (ok, what, more = '') => { if (!ok) red++; console.log(`${ok ? 'ok  ' : 'RED '} ${what}${more !== '' ? `: ${more}` : ''}`) }
 const formId = c.SCREEN_IDS[c.SCREEN_KINDS.indexOf('form')], boardId = c.SCREEN_IDS[c.SCREEN_KINDS.indexOf('board')]
+// The brand-leak gate rides on acceptance: this build must carry no other client's brand and no nvapi- key.
+{ const leaks = existsSync(file) ? scanBuild(readFileSync(file, 'utf8'), id) : []
+  say(!leaks.length, `${id}: the build carries no foreign brand and no nvapi- key`, leaks.join('; ')) }
 const go = (p, to) => p.click(`.tabs [data-go="${to}"]`)
 
 /** What a finger and an eye would trip over on the screen that is open. */

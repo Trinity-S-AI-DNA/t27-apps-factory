@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/screens/specs/events.t27 -- the calendar/events screen, ported from the v2 screens of the agency app
+// (events, calendar and secret events folded into one declaration: one list, one secret flag).
+// The tenant key is client_id. No client brand lives here.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module events_screen {
+    pub const KIND : str = "screen";
+    pub const ID : str = "events";
+    pub const VERSION : u8 = 1;
+    pub const NAME : str = "Events";
+
+    // ---- Tenant and auth ---------------------------------------------------------
+    pub const TENANT_KEY : str = "client_id";
+    pub const AUTH_HEADER : str = "x-telegram-init-data";
+    pub const ROLES : [3]str = ["guest", "member", "staff"];
+    pub const METHOD_KINDS : [3]str = ["GET", "POST", "PUT"];
+
+    // ---- Endpoints ---------------------------------------------------------------
+    pub const EP_IDS : [5]str = ["list", "one", "book", "my-bookings", "cancel"];
+    pub const EP_METHODS : [5]str = ["GET", "GET", "POST", "GET", "POST"];
+    pub const EP_PATHS : [5]str = ["/api/events", "/api/events/:id", "/api/events/:id/book", "/api/events/my-bookings", "/api/events/bookings/:id/cancel"];
+    pub const EP_ROLES : [5]str = ["guest", "guest", "member", "member", "member"];
+    pub const EP_NOTES : [5]str = [
+        "the calendar: open events, newest first, closed ones hidden",
+        "one event with its programme",
+        "one event, booked with an idempotency key",
+        "my bookings, newest first",
+        "cancel a booking I hold"
+    ];
+
+    // ---- Secret events ------------------------------------------------------------
+    // A closed event carries is_secret: a guest never sees it, a member sees an announcement
+    // and its booking waits for staff confirmation.
+    pub const SECRET_FLAG : str = "is_secret";
+    pub const SECRET_STATE : str = "pending_confirmation";
+    pub const SECRET_VISIBLE_TO : [2]str = ["member", "staff"];
+
+    // ---- Fields the screen shows --------------------------------------------------
+    pub const FIELD_IDS : [6]str = ["title", "start", "place", "programme", "guests", "secret"];
+    pub const FIELD_KINDS : [6]str = ["text", "date", "text", "text", "text", "choice"];
+    pub const FIELD_NEEDED : [6]bool = [true, true, true, false, false, false];
+
+    pub const NEVER : [3]str = ["guarantee", "sold out", "THB"];
+
+    // ---- Law -----------------------------------------------------------------------
+    pub fn role_ok(role : str) -> bool {
+        for (0..3) |i| { if (ROLES[i] == role) { return true; } }
+        return false;
+    }
+    pub fn method_ok(method : str) -> bool {
+        for (0..3) |i| { if (METHOD_KINDS[i] == method) { return true; } }
+        return false;
+    }
+    // A secret event never shows its door to a guest.
+    pub fn secret_visible(role : str) -> bool {
+        return role == SECRET_VISIBLE_TO[0] or role == SECRET_VISIBLE_TO[1];
+    }
+    // The flag is carried on the row; the list never drops it.
+    pub fn carries_secret(flag : str) -> bool {
+        return flag == SECRET_FLAG;
+    }
+    pub fn endpoint_ok(n : u32) -> bool {
+        return n < 5 and role_ok(EP_ROLES[n]);
+    }
+
+    test "every endpoint has a method, a path and a role" {
+        for (0..5) |i| {
+            assert(method_ok(EP_METHODS[i]));
+            assert(role_ok(EP_ROLES[i]));
+        }
+    }
+    test "the five events endpoints are the ported ones" {
+        assert(EP_PATHS[0] == "/api/events");
+        assert(EP_PATHS[1] == "/api/events/:id");
+        assert(EP_PATHS[2] == "/api/events/:id/book");
+        assert(EP_PATHS[3] == "/api/events/my-bookings");
+        assert(EP_PATHS[4] == "/api/events/bookings/:id/cancel");
+    }
+    test "a secret event is hidden from a guest and carries its flag" {
+        assert(!secret_visible("guest"));
+        assert(secret_visible("member"));
+        assert(carries_secret("is_secret"));
+        assert(!carries_secret("public"));
+        assert(TENANT_KEY == "client_id");
+        assert(!endpoint_ok(5));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

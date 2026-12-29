@@ -5,7 +5,8 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: node tests/scan.mjs && node --test tests/scan.test.mjs
+      # The brand-leak gate is part of the scan: a build carrying another client's brand fails.
+      - run: node tests/brand-scan.mjs && node tests/scan.mjs && node --test tests/scan.test.mjs

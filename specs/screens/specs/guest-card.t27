@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/screens/specs/guest-card.t27 -- the guest card screen, ported from the v2 profile screen of the agency app.
+// Tiers, stats and referrals, with every leftover first-client brand token stripped to neutral names
+// (the v2 source carried the old client's name in its types; this spec carries none).
+// The tenant key is client_id. No client brand lives here.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module guest_card_screen {
+    pub const KIND : str = "screen";
+    pub const ID : str = "guest-card";
+    pub const VERSION : u8 = 1;
+    pub const NAME : str = "Guest card";
+
+    // ---- Tenant and auth ---------------------------------------------------------
+    pub const TENANT_KEY : str = "client_id";
+    pub const AUTH_HEADER : str = "x-telegram-init-data";
+    pub const ROLES : [3]str = ["guest", "member", "staff"];
+    pub const METHOD_KINDS : [3]str = ["GET", "POST", "PUT"];
+
+    // ---- Endpoints ---------------------------------------------------------------
+    pub const EP_IDS : [2]str = ["profile", "referral-join"];
+    pub const EP_METHODS : [2]str = ["GET", "POST"];
+    pub const EP_PATHS : [2]str = ["/api/loyalty/:telegram_id", "/api/referrals/:code/confirm"];
+    pub const EP_ROLES : [2]str = ["member", "member"];
+    pub const EP_NOTES : [2]str = [
+        "my card: spent, bonus, tier, invites",
+        "a referral is counted once, confirmed by the host"
+    ];
+
+    // ---- Tiers ---------------------------------------------------------------------
+    // Neutral names only: the port stripped the first client's name from the tier type.
+    pub const TIER_IDS : [4]str = ["starter", "bronze", "silver", "gold"];
+    pub const TIER_THRESHOLDS : [4]u32 = [0, 50000, 200000, 500000];
+    pub const TIER_CASHBACK : [4]u8 = [0, 3, 5, 7];
+
+    // ---- Stats the card shows ------------------------------------------------------
+    pub const FIELD_IDS : [6]str = ["spent", "bonus", "tier", "referral_code", "invited", "orders"];
+    pub const FIELD_KINDS : [6]str = ["text", "text", "choice", "text", "text", "text"];
+    pub const FIELD_NEEDED : [6]bool = [false, false, true, true, false, false];
+
+    pub const NEVER : [3]str = ["guarantee", "cheapest", "THB"];
+
+    // ---- Law -----------------------------------------------------------------------
+    pub fn role_ok(role : str) -> bool {
+        for (0..3) |i| { if (ROLES[i] == role) { return true; } }
+        return false;
+    }
+    // The card belongs to a signed-in member; a guest is sent to the story.
+    pub fn card_shown(role : str) -> bool {
+        return role == "member" or role == "staff";
+    }
+    // A tier is earned by what was spent, never declared.
+    pub fn tier_for(spent : u32) -> u32 {
+        if (spent >= TIER_THRESHOLDS[3]) { return 3; }
+        if (spent >= TIER_THRESHOLDS[2]) { return 2; }
+        if (spent >= TIER_THRESHOLDS[1]) { return 1; }
+        return 0;
+    }
+    // A tier only moves up: a step never lowers the cashback.
+    pub fn step_up(tier : u32) -> u32 {
+        if (tier >= 3) { return 3; }
+        return tier + 1;
+    }
+    pub fn cashback_ok() -> bool {
+        for (0..4) |i| { if (i > 0) { if (TIER_CASHBACK[i] <= TIER_CASHBACK[i - 1]) { return false; } } }
+        return true;
+    }
+
+    test "the card is a member's own door" {
+        assert(card_shown("member"));
+        assert(!card_shown("guest"));
+        assert(EP_PATHS[0] == "/api/loyalty/:telegram_id");
+    }
+    test "a tier is earned by what was spent" {
+        assert(tier_for(0) == 0);
+        assert(tier_for(50000) == 1);
+        assert(tier_for(200000) == 2);
+        assert(tier_for(500000) == 3);
+        assert(tier_for(999999) == 3);
+    }
+    test "a tier steps up and its cashback only grows" {
+        assert(step_up(0) == 1);
+        assert(step_up(3) == 3);
+        assert(cashback_ok());
+        assert(TENANT_KEY == "client_id");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
