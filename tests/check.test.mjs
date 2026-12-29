@@ -20,6 +20,16 @@ test('the law of the factory holds in its own tests', () => {
   const r = testSpec(ROOT, 'factory')
   assert.deepEqual([r.fail, r.pass === r.tests, r.tests >= 10], [0, true, true])
 })
+test('the core constellation, ECSM gate, harness capacity and ladder policy hold in .t27', async () => {
+  compile(ROOT, 'factory_core')
+  const core = await load('factory_core')
+  const r = testSpec(ROOT, 'factory_core')
+  assert.deepEqual([r.fail, r.pass === r.tests, r.tests >= 7], [0, true, true])
+  assert.equal(core.T27C_VERSION, '0.5.2')
+  assert.equal(core.CORE_AGENTS + core.CORE_AGENTS * core.SUB_AGENTS_PER_CORE, core.HOUSE_TOTAL_CAPACITY)
+  for (const repo of ['t27', 't27-ecsm-core', 't27-agents-harness', 't27os-ladder', 't27-ui-kit', 't27-particle-emitter', 't27-god-mode', 't27-apps-factory'])
+    assert.ok(core.CORE_REPOS.includes(repo), `missing core repo ${repo}`)
+})
 test('a sound client can be built', () => assert.deepEqual(check(client, law, words, marks(), 3), []))
 test('every way to spoil a client is refused by name', () => {
   const spoil = [

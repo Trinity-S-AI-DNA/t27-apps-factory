@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/factory_core.t27 -- core factory constellation, ECSM build-lifecycle gate,
+// agent-harness capacity invariant, and free-ladder routing policy.
+// Authored strictly in .t27 (compiled and checked by t27c 0.5.2).
+//
+// Core repositories wired into the factory:
+//   - t27                 : compiler (t27c) and language law (SSOT)
+//   - t27-ecsm-core       : fail-closed ECSM state machines and M5 door law
+//   - t27-agents-harness  : 999-agent registry, MCP catalog, toolchain pin
+//   - t27os-ladder        : free-model ladder and evidence operations record
+//   - t27-ui-kit          : interactive controls and monochrome design tokens
+//   - t27-particle-emitter: spec-first star-dust reading engine
+//   - t27-god-mode        : governance invariants pinned at v2.0.0
+//   - t27-apps-factory    : client spec -> WASM rules -> single-file HTML + acceptance
+//
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module factory_core {
+    pub const T27C_VERSION : str = "0.5.2";
+    pub const GODMODE_VERSION : str = "2.0.0";
+
+    // ---- Core repository constellation (SSOT) ---------------------------------------
+    pub const CORE_REPO_COUNT : u32 = 8;
+    pub const CORE_REPOS : [8]str = [
+        "t27",
+        "t27-ecsm-core",
+        "t27-agents-harness",
+        "t27os-ladder",
+        "t27-ui-kit",
+        "t27-particle-emitter",
+        "t27-god-mode",
+        "t27-apps-factory"
+    ];
+
+    // ---- t27-agents-harness capacity invariant --------------------------------------
+    pub const CORE_AGENTS : u32 = 27;
+    pub const SUB_AGENTS_PER_CORE : u32 = 36;
+    pub const HOUSE_TOTAL_CAPACITY : u32 = 999;
+
+    pub fn harness_capacity_ok(cores : u32, subs_per_core : u32, total : u32) -> bool {
+        return (cores + (cores * subs_per_core)) == total and total == HOUSE_TOTAL_CAPACITY;
+    }
+
+    // ---- t27-ecsm-core fail-closed build lifecycle ----------------------------------
+    // States match the factory pipeline; no stage may be skipped.
+    pub const ST_SPEC : u8 = 0;
+    pub const ST_CHECKED : u8 = 1;
+    pub const ST_BUILT : u8 = 2;
+    pub const ST_ACCEPTED : u8 = 3;
+    pub const ST_MUTANTS_OK : u8 = 4;
+    pub const ST_SHIPPED : u8 = 5;
+    pub const ST_REJECTED : u8 = 6;
+
+    // Default stage deadlines in milliseconds (measured_ms == 0 always fails closed).
+    pub const BOUND_CHECK_MS : u64 = 5000;
+    pub const BOUND_BUILD_MS : u64 = 15000;
+    pub const BOUND_ACCEPT_MS : u64 = 120000;
+    pub const BOUND_MUTANTS_MS : u64 = 300000;
+    pub const BOUND_SHIP_MS : u64 = 60000;
+
+    // Mirrors t27-ecsm-core/ecsm_door.t27 decide_m5:
+    // guard and action must pass, measured_ms > 0, and measured_ms <= bound_ms.
+    pub fn decide_m5(guard_passed : bool, action_passed : bool, measured_ms : u64, bound_ms : u64) -> bool {
+        return guard_passed and action_passed and (measured_ms > 0) and (measured_ms <= bound_ms);
+    }
+
+    pub fn bound_for_state(state : u8) -> u64 {
+        if (state == ST_SPEC) { return BOUND_CHECK_MS; }
+        if (state == ST_CHECKED) { return BOUND_BUILD_MS; }
+        if (state == ST_BUILT) { return BOUND_ACCEPT_MS; }
+        if (state == ST_ACCEPTED) { return BOUND_MUTANTS_MS; }
+        if (state == ST_MUTANTS_OK) { return BOUND_SHIP_MS; }
+        return 0;
+    }
+
+    // Strict linear fail-closed transition: only ST_n -> ST_{n+1} when M5 door passes.
+    // Terminal states (ST_SHIPPED, ST_REJECTED) never advance.
+    pub fn advance_stage(state : u8, requested_next : u8, guard_ok : bool, action_ok : bool, measured_ms : u64) -> u8 {
+        if (state == ST_SHIPPED or state == ST_REJECTED) { return ST_REJECTED; }
+        if (requested_next != (state + 1)) { return ST_REJECTED; }
+        if (!decide_m5(guard_ok, action_ok, measured_ms, bound_for_state(state))) { return ST_REJECTED; }
+        return requested_next;
+    }
+
+    pub fn can_ship(state : u8) -> bool {
+        return state == ST_SHIPPED;
+    }
+
+    // ---- t27os-ladder routing policy (free models + public code only) ---------------
+    pub fn ladder_allows(is_free : bool, is_public_code : bool, rung_healthy : bool) -> bool {
+        return is_free and is_public_code and rung_healthy;
+    }
+
+    // ---- t27-god-mode INV-01 / INV-11 acceptance rule -------------------------------
+    pub fn may_accept(author_is_reviewer : bool, has_evidence : bool, floor_red : u32) -> bool {
+        return (!author_is_reviewer) and has_evidence and (floor_red == 0);
+    }
+
+    // ---- Tests ----------------------------------------------------------------------
+    test "harness capacity matches 27 + 27 * 36 == 999" {
+        assert(harness_capacity_ok(CORE_AGENTS, SUB_AGENTS_PER_CORE, HOUSE_TOTAL_CAPACITY));
+        assert(!harness_capacity_ok(27, 35, 999));
+        assert(!harness_capacity_ok(26, 36, 999));
+    }
+
+    test "m5 door fails closed on zero time, unmet guard, unmet action, or timeout" {
+        assert(decide_m5(true, true, 1, 1000));
+        assert(decide_m5(true, true, 1000, 1000));
+        assert(!decide_m5(true, true, 0, 1000));
+        assert(!decide_m5(true, true, 1001, 1000));
+        assert(!decide_m5(false, true, 10, 1000));
+        assert(!decide_m5(true, false, 10, 1000));
+        assert(!decide_m5(true, true, 1, 0));
+    }
+
+    test "full linear pipeline reaches ST_SHIPPED" {
+        var s : u8 = ST_SPEC;
+        s = advance_stage(s, ST_CHECKED, true, true, 120);
+        assert(s == ST_CHECKED);
+        s = advance_stage(s, ST_BUILT, true, true, 3448);
+        assert(s == ST_BUILT);
+        s = advance_stage(s, ST_ACCEPTED, true, true, 18000);
+        assert(s == ST_ACCEPTED);
+        s = advance_stage(s, ST_MUTANTS_OK, true, true, 42000);
+        assert(s == ST_MUTANTS_OK);
+        s = advance_stage(s, ST_SHIPPED, true, true, 9000);
+        assert(can_ship(s));
+    }
+
+    test "skipping a stage or advancing past terminal fails closed" {
+        assert(advance_stage(ST_SPEC, ST_BUILT, true, true, 100) == ST_REJECTED);
+        assert(advance_stage(ST_BUILT, ST_SHIPPED, true, true, 100) == ST_REJECTED);
+        assert(advance_stage(ST_SHIPPED, ST_SHIPPED, true, true, 100) == ST_REJECTED);
+        assert(advance_stage(ST_REJECTED, ST_CHECKED, true, true, 100) == ST_REJECTED);
+    }
+
+    test "slow build or zero measured time rejects the stage" {
+        assert(advance_stage(ST_CHECKED, ST_BUILT, true, true, 15001) == ST_REJECTED);
+        assert(advance_stage(ST_CHECKED, ST_BUILT, true, true, 0) == ST_REJECTED);
+        assert(advance_stage(ST_BUILT, ST_ACCEPTED, false, true, 5000) == ST_REJECTED);
+    }
+
+    test "ladder refuses paid rungs, private client specs, and unhealthy rungs" {
+        assert(ladder_allows(true, true, true));
+        assert(!ladder_allows(false, true, true));
+        assert(!ladder_allows(true, false, true));
+        assert(!ladder_allows(true, true, false));
+    }
+
+    test "independent reviewer, evidence, and zero floor reds are required" {
+        assert(may_accept(false, true, 0));
+        assert(!may_accept(true, true, 0));
+        assert(!may_accept(false, false, 0));
+        assert(!may_accept(false, true, 1));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
