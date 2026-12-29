@@ -52,7 +52,9 @@ module factory_core {
     pub const ST_REJECTED : u8 = 6;
 
     // Default stage deadlines in milliseconds (measured_ms == 0 always fails closed).
-    pub const BOUND_CHECK_MS : u32 = 5000;
+    // Measured on the owner's Mac (idle machine, 2026-12-30): one `t27c test-report` run takes
+    // 4.2-5.0 s, with load spikes to 11.5 s. The bound carries the measured worst case.
+    pub const BOUND_CHECK_MS : u32 = 15000;
     pub const BOUND_BUILD_MS : u32 = 15000;
     pub const BOUND_ACCEPT_MS : u32 = 120000;
     pub const BOUND_MUTANTS_MS : u32 = 300000;

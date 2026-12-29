@@ -28,15 +28,24 @@ function paint() {
 }
 function repaint() {
   all('body > .bar, body > main, body > .tabs').forEach(e => e.remove())
-  paint(); show(now, false); fill(); board()
+  paint(); remeasure(); show(now, false); fill(); board()
   if (dust) dust.deck(build, at, () => {}).catch(still)
 }
 
 // ---- Screens and particles ----------------------------------------------------------------------------
 const track = () => $('.track')
+// The track's geometry is measured when the layout is written, never on a scroll frame.
+let trackTop = 0, trackWay = 0, slideNow = -1
+function remeasure() {
+  const t = track()
+  if (!t) { trackWay = 0; return }
+  const r = t.getBoundingClientRect()
+  trackTop = r.top + scrollY
+  trackWay = r.height - innerHeight
+}
 function story() {
-  const r = track().getBoundingClientRect(), way = r.height - innerHeight, n = c.SLIDE_WORDS.length - 1
-  return way > 0 ? Math.min(n, Math.max(0, (-r.top / way) * n)) : 0
+  const n = c.SLIDE_WORDS.length - 1
+  return trackWay > 0 ? Math.min(n, Math.max(0, ((scrollY - trackTop) / trackWay) * n)) : 0
 }
 function rest(x) {
   const base = Math.floor(x), hold = law.STORY_HOLD_PCT / 100
@@ -48,12 +57,10 @@ function rest(x) {
  * straight there, and the words of other screens are never written over it on the way.
  */
 const group = id => slides.flatMap((s, i) => (s.screen === id ? [i] : []))
-let hand = group(now), trip = 0, govTier = 0, govTick = 0
+let hand = group(now), trip = 0
 const seat = slide => hand.lastIndexOf(slide)
 function move(to) {
   at = to
-  if (govTier >= 2) return
-  if (govTier === 1 && (++govTick % 2)) return
   dust?.at(to)
 }
 async function fly(slide) {
@@ -83,7 +90,10 @@ function scroll() {
   if (now === c.SCREEN_IDS[0]) {
     plate.style.transform = ''
     const x = story()
-    all('.slides article').forEach((a, i) => a.classList.toggle('is-now', i === Math.round(x)))
+    if (slideNow !== Math.round(x)) {
+      slideNow = Math.round(x)
+      all('.slides article').forEach((a, i) => a.classList.toggle('is-now', i === slideNow))
+    }
     if (!flying()) move(seat(0) + rest(x))
   } else plate.style.transform = `translateY(${-scrollY}px)`
 }
@@ -118,40 +128,8 @@ async function particles() {
     dust = window.T27Dust
     await dust.deck(build, at, scroll)
     document.body.dataset.dust = 'on'
-    document.body.dataset.governor = String(govTier)
-    startGovernor()
   } catch (e) { still(e) }
 }
-/** Rolling FPS monitor governed by specs/factory.t27 (governor_next). */
-function startGovernor() {
-  const frames = []
-  let last = performance.now()
-  const watch = t => {
-    if (!dust) return
-    const dt = t - last
-    last = t
-    if (dt > 0 && dt < 1000) {
-      frames.push(dt)
-      if (frames.length > law.GOVERNOR_WINDOW) frames.shift()
-      if (frames.length === law.GOVERNOR_WINDOW) {
-        const avgMs = frames.reduce((s, v) => s + v, 0) / frames.length
-        const avgFps = Math.max(1, Math.round(1000 / avgMs))
-        const next = law.governorNext(govTier, avgFps)
-        document.body.dataset.fps = String(avgFps)
-        if (next !== govTier) {
-          govTier = next
-          document.body.dataset.governor = String(govTier)
-          frames.length = 0
-          if (govTier >= law.GOVERNOR_TIER_MAX) return document.body.classList.add('is-still')
-          document.body.classList.remove('is-still')
-        }
-      }
-    }
-    requestAnimationFrame(watch)
-  }
-  requestAnimationFrame(watch)
-}
-
 // ---- The form -----------------------------------------------------------------------------------------
 const index = id => c.FIELD_IDS.indexOf(id)
 function shown(id) {
@@ -257,6 +235,7 @@ function back() { if ($('form')) { $('form').hidden = false; $('.done').hidden =
 document.addEventListener('input', e => { if (e.target.name) { answers[e.target.name] = e.target.value; fill() } })
 document.addEventListener('submit', send)
 addEventListener('scroll', scroll, { passive: true })
+addEventListener('resize', remeasure)
 try { app?.ready?.(); app?.expand?.() } catch { /* an old client knows fewer calls */ }
 
 repaint()

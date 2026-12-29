@@ -253,13 +253,22 @@ async function createField(el, home, isWord) {
   const leave = () => { hand[2] = 0 }, still = () => w.set_knob(L.SLOT_REDUCED, calm.matches ? 1 : 0)
   addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', move, { passive: true })
   document.documentElement.addEventListener('pointerleave', leave); addEventListener('pointercancel', leave); calm.addEventListener('change', still)
+  // Weak hardware: the field spends only the frames the page can afford. It weighs its own work
+  // (step + paint) and, when the average passes 33 ms (30 frames a second), draws every
+  // 2nd, 4th, 8th frame until the page is quick again.
+  let ema = 0, every = 1, beats = 0
   const tick = (now) => {
     if (dead) return
     raf = requestAnimationFrame(tick)
-    if (!started || !seen || view.lost()) { last = 0; return }     // off screen costs nothing
+    if (!started || !seen || view.lost()) { last = 0; ema = 0; return }     // off screen costs nothing
     if (w.still() && last) return                            // reduced motion: a still picture costs nothing
+    if (every > 1 && (beats & (every - 1)) !== 0) { last = now; beats++; return }  // a skipped frame costs nothing
+    const began = performance.now()
     w.step(last ? now - last : 0, hand[0], hand[1], hand[2]); last = now
     view.paint()
+    const cost = performance.now() - began
+    ema = ema ? ema * 0.9 + cost * 0.1 : cost
+    if (++beats % 30 === 0) every = ema > 132 ? 8 : ema > 66 ? 4 : ema > 44 ? 2 : 1
   }
   raf = requestAnimationFrame(tick)
 
