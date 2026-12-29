@@ -52,19 +52,19 @@ module factory_core {
     pub const ST_REJECTED : u8 = 6;
 
     // Default stage deadlines in milliseconds (measured_ms == 0 always fails closed).
-    pub const BOUND_CHECK_MS : u64 = 5000;
-    pub const BOUND_BUILD_MS : u64 = 15000;
-    pub const BOUND_ACCEPT_MS : u64 = 120000;
-    pub const BOUND_MUTANTS_MS : u64 = 300000;
-    pub const BOUND_SHIP_MS : u64 = 60000;
+    pub const BOUND_CHECK_MS : u32 = 5000;
+    pub const BOUND_BUILD_MS : u32 = 15000;
+    pub const BOUND_ACCEPT_MS : u32 = 120000;
+    pub const BOUND_MUTANTS_MS : u32 = 300000;
+    pub const BOUND_SHIP_MS : u32 = 60000;
 
     // Mirrors t27-ecsm-core/ecsm_door.t27 decide_m5:
     // guard and action must pass, measured_ms > 0, and measured_ms <= bound_ms.
-    pub fn decide_m5(guard_passed : bool, action_passed : bool, measured_ms : u64, bound_ms : u64) -> bool {
+    pub fn decide_m5(guard_passed : bool, action_passed : bool, measured_ms : u32, bound_ms : u32) -> bool {
         return guard_passed and action_passed and (measured_ms > 0) and (measured_ms <= bound_ms);
     }
 
-    pub fn bound_for_state(state : u8) -> u64 {
+    pub fn bound_for_state(state : u8) -> u32 {
         if (state == ST_SPEC) { return BOUND_CHECK_MS; }
         if (state == ST_CHECKED) { return BOUND_BUILD_MS; }
         if (state == ST_BUILT) { return BOUND_ACCEPT_MS; }
@@ -75,7 +75,7 @@ module factory_core {
 
     // Strict linear fail-closed transition: only ST_n -> ST_{n+1} when M5 door passes.
     // Terminal states (ST_SHIPPED, ST_REJECTED) never advance.
-    pub fn advance_stage(state : u8, requested_next : u8, guard_ok : bool, action_ok : bool, measured_ms : u64) -> u8 {
+    pub fn advance_stage(state : u8, requested_next : u8, guard_ok : bool, action_ok : bool, measured_ms : u32) -> u8 {
         if (state == ST_SHIPPED or state == ST_REJECTED) { return ST_REJECTED; }
         if (requested_next != (state + 1)) { return ST_REJECTED; }
         if (!decide_m5(guard_ok, action_ok, measured_ms, bound_for_state(state))) { return ST_REJECTED; }

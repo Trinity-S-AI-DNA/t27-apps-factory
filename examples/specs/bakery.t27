@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+// examples/specs/bakery.t27 -- second invented client, verifying "new app from a spec in seconds".
+// Russian words: examples/words/bakery.ru.json.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module bakery {
+    pub const KIND : str = "app";
+    pub const ID : str = "bakery";
+    pub const VERSION : u8 = 1;
+    pub const NAME : str = "Morning Hearth";
+    pub const MARK : str = "sparkles";
+
+    pub const SCREEN_IDS : [3]str = ["home", "loaves", "order"];
+    pub const SCREEN_KINDS : [3]str = ["story", "objects", "form"];
+    pub const SCREEN_TABS : [3]str = ["Home", "Bread", "Order"];
+    pub const SCREEN_WORDS : [3]str = ["", "Warm loaves", "Your bag"];
+    pub const SCREEN_LINES : [3]str = ["", "Baked before sunrise.", "We set aside your loaf."];
+    pub const SCREEN_MARKS : [3]str = ["house", "sparkles", "send"];
+
+    pub const SLIDE_WORDS : [2]str = ["Morning Hearth", "Still warm"];
+    pub const SLIDE_LINES : [2]str = ["Flour, water, salt, time.", "Ready at seven."];
+    pub const SLIDE_MARKS : [2]str = ["sparkles", "heart"];
+
+    pub const OBJ_IDS : [2]str = ["sourdough", "cinnamon"];
+    pub const OBJ_NAMES : [2]str = ["Country sourdough", "Cinnamon roll box"];
+    pub const OBJ_NOTES : [2]str = ["Crusty round loaf", "Six glazed rolls"];
+    pub const OBJ_MARKS : [2]str = ["star", "cup"];
+    pub const OBJ_OPENS : str = "order";
+    pub const OBJ_FIELD : str = "item";
+
+    pub const FIELD_IDS : [5]str = ["item", "slice", "when", "note", "contact"];
+    pub const FIELD_KINDS : [5]str = ["object", "choice", "date", "text", "contact"];
+    pub const FIELD_ASKS : [5]str = ["Which bake?", "Slice it?", "Pickup day?", "Any note?", "How do we reach you?"];
+    pub const FIELD_HINTS : [5]str = ["", "", "", "Extra napkin, for example", "Phone or @name in Telegram"];
+    pub const FIELD_NEEDED : [5]bool = [true, true, true, false, true];
+    pub const FIELD_PICKS : [5]str = ["", "Whole|Sliced", "", "", ""];
+    pub const FIELD_IF : [5]str = ["", "item=sourdough", "", "", ""];
+    pub const SEND : str = "Hold my bag";
+
+    pub const NEVER : [2]str = ["miracle", "diet"];
+
+    test "a loaf opens the order form" {
+        assert(OBJ_OPENS == SCREEN_IDS[2]);
+        assert(OBJ_FIELD == FIELD_IDS[0]);
+    }
+    test "only sourdough asks whether to slice" {
+        assert(FIELD_IF[1] == "item=sourdough");
+    }
+    test "a bag needs a contact" {
+        assert(FIELD_KINDS[4] == "contact");
+        assert(FIELD_NEEDED[4]);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

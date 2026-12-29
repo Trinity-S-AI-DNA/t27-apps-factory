@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { before, test } from 'node:test'
 import { marks } from '../factory/build.mjs'
 import { check } from '../factory/check.mjs'
+import { renderGraph, validateGraph } from '../factory/graph.mjs'
+import { redact } from '../factory/new.mjs'
 import { compile, load, ROOT, testSpec } from '../factory/spec.mjs'
 
 let law, client, words
@@ -29,6 +31,25 @@ test('the core constellation, ECSM gate, harness capacity and ladder policy hold
   assert.equal(core.CORE_AGENTS + core.CORE_AGENTS * core.SUB_AGENTS_PER_CORE, core.HOUSE_TOTAL_CAPACITY)
   for (const repo of ['t27', 't27-ecsm-core', 't27-agents-harness', 't27os-ladder', 't27-ui-kit', 't27-particle-emitter', 't27-god-mode', 't27-apps-factory'])
     assert.ok(core.CORE_REPOS.includes(repo), `missing core repo ${repo}`)
+})
+test('factory_graph.t27 is valid and docs/GRAPH.md has no drift', async () => {
+  compile(ROOT, 'factory_graph')
+  const g = await load('factory_graph')
+  const r = testSpec(ROOT, 'factory_graph')
+  assert.deepEqual([r.fail, r.pass === r.tests, r.tests >= 3], [0, true, true])
+  assert.deepEqual(validateGraph(g), [])
+  assert.equal(readFileSync(join(ROOT, 'docs', 'GRAPH.md'), 'utf8'), renderGraph(g))
+})
+test('builder_gate.t27 enforces tool gate and OPEN TRACE redaction', async () => {
+  compile(ROOT, 'builder_gate')
+  const gate = await load('builder_gate')
+  const r = testSpec(ROOT, 'builder_gate')
+  assert.deepEqual([r.fail, r.pass === r.tests, r.tests >= 2], [0, true, true])
+  assert.equal(gate.toolAllowed(true, false, true, true), true)
+  assert.equal(gate.toolAllowed(true, true, true, true), false)
+  const clean = redact('nvapi-ABCDEFGHIJKLMNOPQRSTUV user@example.com 203.0.113.10 /Users/alice/src')
+  assert.doesNotMatch(clean, /nvapi-|user@example\.com|203\.0\.113\.10|\/Users\/alice/)
+  assert.match(clean, /<REDACTED_KEY>.*<REDACTED_EMAIL>.*<REDACTED_IP>.*\/Users\/<USER>/)
 })
 test('a sound client can be built', () => assert.deepEqual(check(client, law, words, marks(), 3), []))
 test('every way to spoil a client is refused by name', () => {

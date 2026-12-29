@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/builder_gate.t27 -- tool gate and OPEN TRACE redaction policy for the Builder team agent.
+// Every shell/git/gh call from the web chat passes through this gate; every run is logged redacted.
+//
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module builder_gate {
+    pub const GATE_VERSION : u8 = 1;
+    pub const ALLOWED_COUNT : u32 = 9;
+    pub const BLOCKED_COUNT : u32 = 7;
+
+    pub const ALLOWED_TOOLS : [9]str = [
+        "factory_new",
+        "factory_check",
+        "factory_graph",
+        "scan",
+        "git_status",
+        "git_diff",
+        "git_branch",
+        "git_commit",
+        "gh_pr_draft"
+    ];
+
+    pub const BLOCKED_TOOLS : [7]str = [
+        "push_main",
+        "force_push",
+        "no_verify",
+        "delete_data",
+        "secrets_read",
+        "billing_change",
+        "deploy_prod"
+    ];
+
+    // Fail-closed gate decision: a tool runs only when explicitly allowed,
+    // never blocked, inside the assigned workspace, and logged to OPEN TRACE.
+    pub fn tool_allowed(is_allowed : bool, is_blocked : bool, in_workspace : bool, trace_enabled : bool) -> bool {
+        return is_allowed and (!is_blocked) and in_workspace and trace_enabled;
+    }
+
+    // OPEN TRACE may only be written after redaction of secrets, emails, and IPs.
+    pub fn trace_record_ok(has_run_id : bool, has_stage : bool, redacted : bool, has_verdict : bool) -> bool {
+        return has_run_id and has_stage and redacted and has_verdict;
+    }
+
+    // ---- Tests -------------------------------------------------------------------------
+    test "allowed tool runs only when unblocked, inside workspace, and traced" {
+        assert(tool_allowed(true, false, true, true));
+        assert(!tool_allowed(false, false, true, true));
+        assert(!tool_allowed(true, true, true, true));
+        assert(!tool_allowed(true, false, false, true));
+        assert(!tool_allowed(true, false, true, false));
+    }
+
+    test "open trace rejects unredacted or incomplete records" {
+        assert(trace_record_ok(true, true, true, true));
+        assert(!trace_record_ok(false, true, true, true));
+        assert(!trace_record_ok(true, false, true, true));
+        assert(!trace_record_ok(true, true, false, true));
+        assert(!trace_record_ok(true, true, true, false));
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY

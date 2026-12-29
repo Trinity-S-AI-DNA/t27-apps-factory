@@ -15,9 +15,11 @@ from the same declaration presses every button in a real browser.
 ## Run
 
     npm ci
-    node factory/build.mjs examples            # dist/teahouse.html
+    node factory/new.mjs examples teahouse     # graph run + OPEN TRACE -> dist/teahouse.html (~5.9 s)
+    node factory/new.mjs examples bakery       # second invented client (~5.8 s)
+    node factory/graph.mjs --check             # docs/GRAPH.md matches specs/factory_graph.t27
     node tests/accept.mjs examples teahouse    # 33 checks in a browser
-    npm test                                   # the door of the factory: 15 ways to spoil a client
+    npm test                                   # all .t27 specs, graph drift, builder gate, redaction
     node tests/mutants.mjs                     # can the acceptance say no? 8 breakages
 
 Needs Node 22, Chromium of Playwright, and `t27c` with Zig (`T27C`, `T27_ZIG_DIR`; by default `~/.t27-crew/tools`).
@@ -32,7 +34,7 @@ Needs Node 22, Chromium of Playwright, and `t27c` with Zig (`T27C`, `T27_ZIG_DIR
 | `kit/` | the UI Kit, letters, marks and the particle host, copied unchanged from their homes |
 | `tests/` | acceptance, breakages, pictures, secret/hidden-char scan |
 | `examples/` | an invented client |
-| `docs/` | [why the earlier attempt failed](docs/WHY-IT-FAILED.md), [research](docs/RESEARCH.md), [competitors](docs/COMPETITORS.md), [ADRs](docs/adr/), [how to add a client](docs/NEW-CLIENT.md) |
+| `docs/` | [graph](docs/GRAPH.md), [why the earlier attempt failed](docs/WHY-IT-FAILED.md), [research](docs/RESEARCH.md), [competitors](docs/COMPETITORS.md), [ADRs](docs/adr/), [how to add a client](docs/NEW-CLIENT.md) |
 
 ## Ecosystem (Core Factory Constellation)
 
