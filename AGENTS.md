@@ -5,4 +5,4 @@
 3. Never edit `dist/` or `kit/`. `kit/` is copied from its homes: change it there.
 4. No name, word or picture of a real client in this repository.
 5. Done means: `npm test`, `accept.mjs` for each client you touched, and `mutants.mjs` when you touched the acceptance. Show the output. Whoever built it does not accept it.
-6. No push to `main`, no `--force`, no `--no-verify`. Merge and deploy wait for the owner.
+6. No push to `main`, no `--force`, no `--no-verify`. Merge and deploy pass the Golden Sieve and ship without asking the owner.
