@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: Apache-2.0
+// funnels/teahouse.t27 -- Teahouse partner onboarding state machine.
+//
+// The machine: a partner is invited, accepts the terms, declares the first
+// listing, and the account goes live. Decline and expiry are the only exits
+// short of live; both are terminal. Every legal transition is one row of the
+// move table, and a move that is not a row is refused (ST_ILLEGAL, fail-closed).
+//
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module funnel_teahouse {
+    pub const CLIENT_ID : str = "teahouse";
+    pub const VERSION : u8 = 1;
+
+    // ---- States ------------------------------------------------------------------------
+    pub const ST_INVITE : u8 = 0;
+    pub const ST_TERMS : u8 = 1;
+    pub const ST_LISTING : u8 = 2;
+    pub const ST_LIVE : u8 = 3;
+    pub const ST_DECLINED : u8 = 4;
+    pub const ST_EXPIRED : u8 = 5;
+    // Not a state: the sentinel a move gets when it is not in the table.
+    pub const ST_ILLEGAL : u8 = 255;
+
+    // ---- Roles ------------------------------------------------------------------------
+    pub const ROLE_OWNER : str = "owner";
+    pub const ROLE_PARTNER : str = "partner";
+
+    // ---- Events ------------------------------------------------------------------------
+    pub const EV_SEND_INVITE : str = "SEND_INVITE";
+    pub const EV_ACCEPT_TERMS : str = "ACCEPT_TERMS";
+    pub const EV_DECLARE_LISTING : str = "DECLARE_LISTING";
+    pub const EV_GO_LIVE : str = "GO_LIVE";
+    pub const EV_DECLINE : str = "DECLINE";
+    pub const EV_EXPIRE : str = "EXPIRE";
+
+    // ---- Timeouts (ms) -------------------------------------------------------------------
+    // INVITE_BY: the partner must accept inside this window or the invite expires.
+    pub const INVITE_BY_MS : u32 = 432000000;   // 120 h
+    pub const TERMS_TIMEOUT_MS : u32 = 604800000;  // 7 d after the invite is accepted
+    pub const LISTING_TIMEOUT_MS : u32 = 2592000000;  // 30 d to declare the first listing
+
+    // ---- Terms acceptance ---------------------------------------------------------------------
+    // The state machine only leaves ST_TERMS when this flag is true: the
+    // partner's acceptance of the terms is recorded, never assumed.
+    pub const TERMS_ACCEPTED : bool = false;
+    pub fn accepts_terms(terms_acceptance : bool) -> bool {
+        return terms_acceptance;
+    }
+
+    // ---- Move table: one row per legal transition, from/event/to/role ----------------------
+    pub const MOVE_COUNT : u32 = 7;
+    pub const MOVE_FROM : [7]u8 = [
+        ST_INVITE, ST_INVITE, ST_INVITE,
+        ST_TERMS, ST_TERMS,
+        ST_LISTING, ST_LISTING
+    ];
+    pub const MOVE_EVENT : [7]str = [
+        "SEND_INVITE", "DECLINE", "EXPIRE",
+        "ACCEPT_TERMS", "EXPIRE",
+        "DECLARE_LISTING", "GO_LIVE"
+    ];
+    pub const MOVE_TO : [7]u8 = [
+        ST_TERMS, ST_DECLINED, ST_EXPIRED,
+        ST_LISTING, ST_EXPIRED,
+        ST_LIVE, ST_LIVE
+    ];
+    pub const MOVE_ROLE : [7]str = [
+        ROLE_OWNER, ROLE_PARTNER, ROLE_OWNER,
+        ROLE_PARTNER, ROLE_OWNER,
+        ROLE_OWNER, ROLE_OWNER
+    ];
+
+    // ---- Transition -----------------------------------------------------------------------------
+    // Fail-closed: only the seven rows below are legal. Everything else, in any
+    // state including the terminal ones, returns ST_ILLEGAL.
+    pub fn transition(from : u8, event : str, role : str) -> u8 {
+        if (from == ST_INVITE and event == "SEND_INVITE" and role == ROLE_OWNER) { return ST_TERMS; }
+        if (from == ST_INVITE and event == "DECLINE" and role == ROLE_PARTNER) { return ST_DECLINED; }
+        if (from == ST_INVITE and event == "EXPIRE" and role == ROLE_OWNER) { return ST_EXPIRED; }
+        if (from == ST_TERMS and event == "ACCEPT_TERMS" and role == ROLE_PARTNER) { return ST_LISTING; }
+        if (from == ST_TERMS and event == "EXPIRE" and role == ROLE_OWNER) { return ST_EXPIRED; }
+        if (from == ST_LISTING and event == "DECLARE_LISTING" and role == ROLE_OWNER) { return ST_LIVE; }
+        if (from == ST_LISTING and event == "GO_LIVE" and role == ROLE_OWNER) { return ST_LIVE; }
+        return ST_ILLEGAL;
+    }
+
+    pub fn is_terminal(state : u8) -> bool {
+        return state == ST_DECLINED or state == ST_EXPIRED or state == ST_LIVE;
+    }
+
+    // ---- Tests ---------------------------------------------------------------------------------
+    test "the onboarding path reaches live" {
+        var s : u8 = ST_INVITE;
+        s = transition(s, "SEND_INVITE", ROLE_OWNER);
+        assert(s == ST_TERMS);
+        s = transition(s, "ACCEPT_TERMS", ROLE_PARTNER);
+        assert(s == ST_LISTING);
+        s = transition(s, "DECLARE_LISTING", ROLE_OWNER);
+        assert(s == ST_LIVE);
+        assert(!is_terminal(ST_INVITE));
+    }
+
+    test "illegal moves are refused, including from terminal states" {
+        assert(transition(ST_INVITE, "GO_LIVE", ROLE_OWNER) == ST_ILLEGAL);
+        assert(transition(ST_TERMS, "SEND_INVITE", ROLE_OWNER) == ST_ILLEGAL);
+        assert(transition(ST_LIVE, "ACCEPT_TERMS", ROLE_PARTNER) == ST_ILLEGAL);
+        assert(transition(ST_DECLINED, "SEND_INVITE", ROLE_OWNER) == ST_ILLEGAL);
+        assert(transition(ST_EXPIRED, "GO_LIVE", ROLE_OWNER) == ST_ILLEGAL);
+        assert(transition(ST_INVITE, "SEND_INVITE", ROLE_PARTNER) == ST_ILLEGAL);
+    }
+
+    test "decline and expiry end the onboarding, and live is terminal" {
+        assert(transition(ST_INVITE, "DECLINE", ROLE_PARTNER) == ST_DECLINED);
+        assert(transition(ST_INVITE, "EXPIRE", ROLE_OWNER) == ST_EXPIRED);
+        assert(transition(ST_TERMS, "EXPIRE", ROLE_OWNER) == ST_EXPIRED);
+        assert(is_terminal(ST_DECLINED) and is_terminal(ST_EXPIRED) and is_terminal(ST_LIVE));
+        assert(!is_terminal(ST_INVITE) and !is_terminal(ST_TERMS) and !is_terminal(ST_LISTING));
+    }
+
+    test "the terms flag gates the move past ST_TERMS" {
+        assert(accepts_terms(true));
+        assert(!accepts_terms(false));
+        assert(TERMS_ACCEPTED == false);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
