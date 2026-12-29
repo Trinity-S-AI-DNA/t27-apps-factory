@@ -3,4 +3,5 @@ node_modules/
 dist/
 shots/
 .env*
+.client-denylist
 *.log

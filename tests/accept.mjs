@@ -12,7 +12,7 @@ const [dir, id] = [resolve(process.argv[2] ?? 'examples'), process.argv[3] ?? 't
 const file = join(ROOT, 'dist', `${id}.html`)
 const [c, law] = [await load(id), await load('factory')]
 const ru = JSON.parse(readFileSync(join(dir, 'words', `${id}.ru.json`), 'utf8'))
-let red = 0
+let red = 0, usedSoftwareGpu = false, gpuLabel = 'not measured'
 const say = (ok, what, more = '') => { if (!ok) red++; console.log(`${ok ? 'ok  ' : 'RED '} ${what}${more !== '' ? `: ${more}` : ''}`) }
 const formId = c.SCREEN_IDS[c.SCREEN_KINDS.indexOf('form')], boardId = c.SCREEN_IDS[c.SCREEN_KINDS.indexOf('board')]
 const go = (p, to) => p.click(`.tabs [data-go="${to}"]`)
@@ -88,6 +88,8 @@ try {
     const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl?.getParameter(gl.RENDERER) || 'unknown')
     return { name, software: /SwiftShader|llvmpipe|Software|Subzero/i.test(name) }
   })
+  usedSoftwareGpu = gpu.software
+  gpuLabel = gpu.name
   const floor = law.fpsFloor(gpu.software)
   const slow = await p.context().newCDPSession(p)
   await slow.send('Emulation.setCPUThrottlingRate', { rate: 4 })
@@ -104,7 +106,8 @@ try {
   if (formId) await form()
   if (boardId) await board()
 } catch (e) { say(false, 'the check itself could not finish', e.stack) } finally { await b.close() }
-console.log(red ? `\n${id}: ${red} RED` : `\n${id}: accepted`)
+const verdict = red ? `${red} RED` : usedSoftwareGpu ? 'software: weak accept' : 'accepted'
+console.log(`\n${id}: ${verdict} (GPU: ${gpuLabel})`)
 process.exitCode = red ? 1 : 0
 
 async function form() {
