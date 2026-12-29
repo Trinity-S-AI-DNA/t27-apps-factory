@@ -48,9 +48,14 @@ function rest(x) {
  * straight there, and the words of other screens are never written over it on the way.
  */
 const group = id => slides.flatMap((s, i) => (s.screen === id ? [i] : []))
-let hand = group(now), trip = 0
+let hand = group(now), trip = 0, govTier = 0, govTick = 0
 const seat = slide => hand.lastIndexOf(slide)
-function move(to) { at = to; dust?.at(to) }
+function move(to) {
+  at = to
+  if (govTier >= 2) return
+  if (govTier === 1 && (++govTick % 2)) return
+  dust?.at(to)
+}
 async function fly(slide) {
   cancelAnimationFrame(flight)
   const mine = ++trip, opens = slides[slide].screen
@@ -113,7 +118,38 @@ async function particles() {
     dust = window.T27Dust
     await dust.deck(build, at, scroll)
     document.body.dataset.dust = 'on'
+    document.body.dataset.governor = String(govTier)
+    startGovernor()
   } catch (e) { still(e) }
+}
+/** Rolling FPS monitor governed by specs/factory.t27 (governor_next). */
+function startGovernor() {
+  const frames = []
+  let last = performance.now()
+  const watch = t => {
+    if (!dust) return
+    const dt = t - last
+    last = t
+    if (dt > 0 && dt < 1000) {
+      frames.push(dt)
+      if (frames.length > law.GOVERNOR_WINDOW) frames.shift()
+      if (frames.length === law.GOVERNOR_WINDOW) {
+        const avgMs = frames.reduce((s, v) => s + v, 0) / frames.length
+        const avgFps = Math.max(1, Math.round(1000 / avgMs))
+        const next = law.governorNext(govTier, avgFps)
+        document.body.dataset.fps = String(avgFps)
+        if (next !== govTier) {
+          govTier = next
+          document.body.dataset.governor = String(govTier)
+          frames.length = 0
+          if (govTier >= law.GOVERNOR_TIER_MAX) return document.body.classList.add('is-still')
+          document.body.classList.remove('is-still')
+        }
+      }
+    }
+    requestAnimationFrame(watch)
+  }
+  requestAnimationFrame(watch)
 }
 
 // ---- The form -----------------------------------------------------------------------------------------

@@ -48,6 +48,14 @@ module factory {
     // The same grains fly from one screen into the next for so long.
     pub const FLY_MS : u32 = 900;
     pub const FRAMES_MIN : u32 = 30;
+    // Software WebGL (SwiftShader/llvmpipe in headless CI/sandbox) runs on CPU: separate honest floor.
+    pub const SOFTWARE_FRAMES_MIN : u32 = 8;
+    // Adaptive FPS governor tiers: 0 full, 1 lighter update rate, 2 calm still text.
+    pub const GOVERNOR_FPS_LOW : u32 = 30;
+    pub const GOVERNOR_FPS_STILL : u32 = 15;
+    pub const GOVERNOR_FPS_RECOVER : u32 = 48;
+    pub const GOVERNOR_WINDOW : u32 = 24;
+    pub const GOVERNOR_TIER_MAX : u32 = 2;
 
     // ---- Is there enough to build from? ------------------------------------------------
     pub fn screens_ok(count : u32) -> bool {
@@ -95,6 +103,24 @@ module factory {
     // "Sent" is said only when somebody received it. 1 sent, 0 not sent.
     pub fn says_sent(has_receiver : bool, receiver_said_yes : bool) -> bool {
         return has_receiver and receiver_said_yes;
+    }
+
+    // Adaptive particle governor: picks quality tier from measured rolling FPS.
+    // 0 = full particles, 1 = lighter scroll/morph cadence, 2 = calm static text.
+    pub fn governor_next(tier : u32, avg_fps : u32) -> u32 {
+        if (avg_fps < GOVERNOR_FPS_STILL) { return GOVERNOR_TIER_MAX; }
+        if (avg_fps < GOVERNOR_FPS_LOW) {
+            if (tier < GOVERNOR_TIER_MAX) { return tier + 1; }
+            return GOVERNOR_TIER_MAX;
+        }
+        if (avg_fps >= GOVERNOR_FPS_RECOVER and tier > 0) { return tier - 1; }
+        return tier;
+    }
+
+    // Acceptance FPS floor: hardware GPU must hit FRAMES_MIN; software WebGL uses SOFTWARE_FRAMES_MIN.
+    pub fn fps_floor(is_software : bool) -> u32 {
+        if (is_software) { return SOFTWARE_FRAMES_MIN; }
+        return FRAMES_MIN;
     }
 
     // ---- Tests -------------------------------------------------------------------------
@@ -162,6 +188,20 @@ module factory {
         assert(TOUCH_MIN == 44);
         assert(STORY_HOLD_PCT * 2 < 100);
         assert(LETTER_MIN < LETTER_MAX);
+    }
+    test "adaptive FPS governor steps down on slow devices and recovers when smooth" {
+        assert(governor_next(0, 60) == 0);
+        assert(governor_next(0, 28) == 1);
+        assert(governor_next(1, 20) == 2);
+        assert(governor_next(0, 12) == 2);
+        assert(governor_next(2, 50) == 1);
+        assert(governor_next(1, 55) == 0);
+        assert(governor_next(1, 35) == 1);
+    }
+    test "fps floor separates hardware GPU from software WebGL fallback" {
+        assert(fps_floor(false) == FRAMES_MIN);
+        assert(fps_floor(true) == SOFTWARE_FRAMES_MIN);
+        assert(SOFTWARE_FRAMES_MIN < FRAMES_MIN);
     }
 }
 

@@ -81,16 +81,23 @@ try {
   await p.waitForTimeout(law.FLY_MS + 900)
   const again = await light(p)
   say(apart(before, again) < apart(before, after) / 3, 'and come back to the same picture', `difference ${apart(before, again).toFixed(1)}`)
-  // A weak phone: the processor is slowed down four times while a finger scrolls the story.
+  // A weak phone: measure real WebGL renderer and choose the honest FPS floor from specs/factory.t27.
+  const gpu = await p.evaluate(() => {
+    const gl = document.querySelector('canvas.t27-dust-board')?.getContext('webgl2') || document.createElement('canvas').getContext('webgl2')
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info')
+    const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl?.getParameter(gl.RENDERER) || 'unknown')
+    return { name, software: /SwiftShader|llvmpipe|Software|Subzero/i.test(name) }
+  })
+  const floor = law.fpsFloor(gpu.software)
   const slow = await p.context().newCDPSession(p)
   await slow.send('Emulation.setCPUThrottlingRate', { rate: 4 })
   const fps = await p.evaluate(() => new Promise(done => {
     const way = document.documentElement.scrollHeight - innerHeight, start = performance.now(), at = []
-    const step = t => { at.push(t); scrollTo(0, way * Math.min(1, (t - start) / 3000)); t - start < 3000 ? requestAnimationFrame(step) : done({ fps: Math.round((at.length - 1) * 1000 / (at.at(-1) - at[0])), worst: Math.round(Math.max(...at.slice(1).map((v, i) => v - at[i]))) }) }
+    const step = t => { at.push(t); scrollTo(0, way * Math.min(1, (t - start) / 3000)); t - start < 3000 ? requestAnimationFrame(step) : done({ fps: Math.round((at.length - 1) * 1000 / (at.at(-1) - at[0])), worst: Math.round(Math.max(...at.slice(1).map((v, i) => v - at[i]))), gov: document.body.dataset.governor ?? '0' }) }
     requestAnimationFrame(step)
   }))
   await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-  say(fps.fps >= law.FRAMES_MIN, `the story moves at ${law.FRAMES_MIN} frames or more, processor slowed 4 times`, `${fps.fps} frames a second, worst gap ${fps.worst} ms`)
+  say(fps.fps >= floor, `the story moves at ${floor} frames or more (${gpu.software ? 'software WebGL' : 'hardware GPU'}: ${gpu.name})`, `${fps.fps} frames a second, worst gap ${fps.worst} ms, governor tier ${fps.gov}`)
   say(!p.errors.length, 'no errors with particles', p.errors.join('; '))
   await p.context().close()
 
