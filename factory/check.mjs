@@ -2,7 +2,7 @@
  * CAN IT BE BUILT? Reads a client's declaration and names everything that is missing or contradicts itself.
  * An empty list means yes. The limits are the functions of specs/factory.t27.
  */
-const SAY = /^(NAME|SCREEN_(TABS|WORDS|LINES)|SLIDE_(WORDS|LINES)|OBJ_(NAMES|NOTES)|FIELD_(ASKS|HINTS)|SEND|ROLL|AGAIN|PLAN_NAMES)$/
+const SAY = /^(NAME|SCREEN_(TABS|WORDS|LINES)|SLIDE_(WORDS|LINES)|OBJ_(NAMES|NOTES)|FIELD_(ASKS|HINTS)|FILTER_LABELS|SEND|ROLL|AGAIN|PLAN_NAMES)$/
 
 /** Every text a person can read, in English. The client's own name is not translated. */
 export function texts(c) {

@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node factory/build.mjs",
     "factory": "node factory/new.mjs",
@@ -12,5 +14,9 @@
     "test": "node --test tests/*.test.mjs",
     "accept": "node tests/accept.mjs"
   },
-  "devDependencies": { "esbuild": "0.25.12", "lucide-static": "0.552.0", "playwright": "1.56.1" }
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "lucide-static": "^0.552.0",
+    "playwright": "1.56.1"
+  }
 }

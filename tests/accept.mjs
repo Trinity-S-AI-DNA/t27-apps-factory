@@ -54,8 +54,8 @@ try {
         // Not a finger here: on a page that is too wide the finger misses, and the reason would stay unsaid.
         await p.$eval(`.tabs [data-go="${s}"]`, e => e.click())
         const t = await trip(p, law.TOUCH_MIN)
-        # The objects screen: click "All" so lost‑words check passes fully.
-        if (c.SCREEN_KINDS[c.SCREEN_IDS.indexOf(s)] === "objects") await p.$eval("[data-filter=\"all\""]", e => e.click());
+        // The objects screen: click "All" so lost-words check passes fully.
+        if (c.SCREEN_KINDS[c.SCREEN_IDS.indexOf(s)] === "objects") try { await p.$eval("[data-filter='all']", e => e.click()); } catch (e) {}
         if (t.side > 0 || t.small.length || t.cut.length) found.push(`${s} ${JSON.stringify(t)}`)
         text += await p.evaluate(() => document.querySelector('main').innerText + '\n')
       }
