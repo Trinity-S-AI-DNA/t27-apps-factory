@@ -7,3 +7,6 @@
 5. Done means: `npm test`, `accept.mjs` for each client you touched, and `mutants.mjs` when you touched the acceptance. Show the output. Whoever built it does not accept it.
 6. No push to `main`, no `--force`, no `--no-verify`. Merge and deploy pass the Golden Sieve and ship without asking the owner.
 7. Never install external agent skills from `@latest`; read and pin by commit SHA before adapting any pattern.
+3. All app content and behaviour come from `.t27`. The host generator (`app/page.js`) is host
+   code, not app logic: never add app-specific tabs, filters or JS there. If the spec cannot
+   express something, change the spec or the law — not the template.
