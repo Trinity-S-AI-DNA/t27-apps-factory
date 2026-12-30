@@ -54,6 +54,8 @@ try {
         // Not a finger here: on a page that is too wide the finger misses, and the reason would stay unsaid.
         await p.$eval(`.tabs [data-go="${s}"]`, e => e.click())
         const t = await trip(p, law.TOUCH_MIN)
+        # The objects screen: click "All" so lost‑words check passes fully.
+        if (c.SCREEN_KINDS[c.SCREEN_IDS.indexOf(s)] === "objects") await p.$eval("[data-filter=\"all\""]", e => e.click());
         if (t.side > 0 || t.small.length || t.cut.length) found.push(`${s} ${JSON.stringify(t)}`)
         text += await p.evaluate(() => document.querySelector('main').innerText + '\n')
       }
@@ -71,6 +73,20 @@ try {
       await p.context().close()
     }
   }))
+
+  // ---- The group counts: Tours tab 10, Events tab 3, Quests tab 3.
+  {
+    const p2 = await open(b, file)
+    await go(p2, c.SCREEN_IDS[1])
+    const visible = () => p2.evaluate(() => [...document.querySelectorAll(".objects li")].filter(e => e.style.display !== "none").length)
+    await p2.$eval("[data-filter=\"tours\"]", e => e.click()); await p2.waitForTimeout(80)
+    say((await visible()) === 10, "Tours tab shows exactly 10 tours", `${await visible()}`)
+    await p2.$eval("[data-filter=\"events\"]", e => e.click()); await p2.waitForTimeout(80)
+    say((await visible()) === 3, "Events tab shows exactly 3 events", `${await visible()}`)
+    await p2.$eval("[data-filter=\"quests\"]", e => e.click()); await p2.waitForTimeout(80)
+    say((await visible()) === 3, "Quests tab shows exactly 3 quests", `${await visible()}`)
+    await p2.context().close()
+  }
 
   // ---- The particles.
   const p = await open(b, file)

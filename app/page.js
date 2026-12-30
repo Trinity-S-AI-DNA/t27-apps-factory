@@ -23,12 +23,28 @@ export function page(c, law, facts, lang) {
   const icon = name => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">${facts.marks[name]}</svg>`
   const head = i => `<header class="head"><h1>${t(c.SCREEN_WORDS[i])}</h1><p class="lead">${t(c.SCREEN_LINES[i])}</p></header>`
 
+  const grouped = () => Array.isArray(c.OBJ_GROUPS)
+  const filterBar = () => grouped()
+    ? `<div class="filters" role="group" aria-label="${t('Filter')}">${['all', 'tours', 'events', 'quests'].map((g, n) => `<button type="button" class="kit-chip" data-filter="${g}" aria-pressed="${g === 'all'}">${t(c.FILTER_LABELS[n])}</button>`).join('')}</div>`
+    : ''
+  const filterScript = () => grouped()
+    ? `<script>(() => { const apply = f => document.querySelectorAll('.objects li').forEach(li => { li.style.display = (f === 'all' || li.dataset.group === f) ? '' : 'none' }); const mark = f => document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f))); document.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; if (b.dataset.goto) { const t = document.querySelector('.tabs [data-go="' + b.dataset.goto + '"]'); if (t) t.click(); } const f = b.dataset.filter; apply(f); mark(f); setTimeout(() => apply(f), 30); }); apply('all'); })();</script>`
+    : ''
+  const tabs = grouped()
+    ? [0, 1, 1, 2].map((si, i) => {
+        const f = i === 1 ? 'tours' : i === 2 ? 'events' : ''
+        const label = i === 2 ? t(c.FILTER_LABELS[2]) : t(c.SCREEN_TABS[si])
+        const mark = i === 2 ? 'mic' : c.SCREEN_MARKS[si]
+        const attrs = ` data-go="${c.SCREEN_IDS[si]}"`
+        return `<button type="button" class="tab"${attrs}` + (f ? ` data-filter="${f}"` : '') + `${i ? '' : ' aria-current="page"'}>${icon(mark)}<span>${label}</span></button>`
+      }).join('')
+    : c.SCREEN_IDS.map((id, i) => `<button type="button" class="tab" data-go="${id}"${i ? '' : ' aria-current="page"'}>${icon(c.SCREEN_MARKS[i])}<span>${t(c.SCREEN_TABS[i])}</span></button>`).join('')
   const draw = {
     story: () => `<div class="track" style="--slides:${c.SLIDE_WORDS.length};--step:${law.STORY_TRACK_PCT}"><div class="stage">
 <h1>${esc(c.NAME)}</h1>
 <div class="slides">${c.SLIDE_WORDS.map((w, i) => `<article><h2>${t(w)}</h2><p>${t(c.SLIDE_LINES[i])}</p></article>`).join('')}</div>
 <button type="button" class="kit-primary wide" data-go="${c.SCREEN_IDS[1]}">${t(c.SCREEN_TABS[1])}</button></div></div>`,
-    objects: i => `${head(i)}<ul class="objects">${c.OBJ_IDS.map((id, k) => `<li><button type="button" class="kit-choice object" data-pick="${id}">
+    objects: i => `${head(i)}${filterBar()}<ul class="objects">${c.OBJ_IDS.map((id, k) => `<li data-group="${grouped() ? c.OBJ_GROUPS[k] : 'all'}"><button type="button" class="kit-choice object" data-pick="${id}">
 ${icon(c.OBJ_MARKS[k])}<span><b>${t(c.OBJ_NAMES[k])}</b><small>${t(c.OBJ_NOTES[k])}</small></span></button></li>`).join('')}</ul>`,
     form: i => `${head(i)}<form novalidate>${c.FIELD_IDS.map((id, k) => field(id, k)).join('')}
 <button type="submit" class="kit-primary wide">${t(c.SEND)}</button></form><section class="done" hidden tabindex="-1" aria-live="polite"></section>`,
@@ -74,5 +90,5 @@ ${icon(c.OBJ_MARKS[k])}<span><b>${t(c.OBJ_NAMES[k])}</b><small>${t(c.OBJ_NOTES[k
   return `<div class="plate" aria-hidden="true"><svg class="nn-dust" viewBox="0 0 100 100"></svg></div>
 <div class="bar"><b>${esc(c.NAME)}</b><button type="button" class="kit-quiet" data-lang>${own.lang}</button></div>
 <main>${c.SCREEN_IDS.map((id, i) => `<section id="${id}" class="screen screen--${c.SCREEN_KINDS[i]}"${i ? ' hidden' : ''}>${draw[c.SCREEN_KINDS[i]](i)}</section>`).join('')}</main>
-<nav class="tabs" aria-label="${esc(c.NAME)}">${c.SCREEN_IDS.map((id, i) => `<button type="button" class="tab" data-go="${id}"${i ? '' : ' aria-current="page"'}>${icon(c.SCREEN_MARKS[i])}<span>${t(c.SCREEN_TABS[i])}</span></button>`).join('')}</nav>`
+<nav class="tabs" aria-label="${esc(c.NAME)}">${tabs}</nav>${filterScript()}`
 }
