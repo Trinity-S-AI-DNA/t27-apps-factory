@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/builder_chat.t27 -- law of the T27 App Factory Chat Studio (split-screen chat + live preview + 1-click deploy).
+// Every limit, tab, status and rule of the chat studio is declared here and compiled by t27c.
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module builder_chat {
+    pub const KIND : str = "studio";
+    pub const ID : str = "builder_chat";
+    pub const VERSION : u8 = 1;
+    pub const TITLE : str = "T27 999 Builder";
+    pub const DEFAULT_APP : str = "goodtime";
+    pub const COMMENT_MIN : u32 = 2;
+    pub const COMMENT_MAX : u32 = 2000;
+    pub const SPEC_MAX_BYTES : u32 = 65536;
+    pub const REBUILD_BOUND_MS : u32 = 15000;
+    pub const PREVIEW_MOBILE_PX : u32 = 390;
+    pub const PREVIEW_DESKTOP_PCT : u32 = 100;
+    pub const STAR_AREA_PX : u32 = 520;
+    pub const STAR_MAX : u32 = 3200;
+    pub const APPS_ORDER : [4]str = ["goodtime", "t27v999", "teahouse", "bakery"];
+
+    pub fn comment_ok(len : u32) -> bool {
+        return len >= COMMENT_MIN and len <= COMMENT_MAX;
+    }
+
+    pub fn spec_size_ok(bytes : u32) -> bool {
+        return bytes > 0 and bytes <= SPEC_MAX_BYTES;
+    }
+
+    pub fn star_count(w : u32, h : u32) -> u32 {
+        const n : u32 = w * h / STAR_AREA_PX;
+        if (n > STAR_MAX) { return STAR_MAX; }
+        return n;
+    }
+
+    pub fn can_deploy(checks_ok : bool, build_ok : bool, has_version : bool) -> bool {
+        return checks_ok and build_ok and has_version;
+    }
+
+    test "comment length is bounded" {
+        assert(!comment_ok(0));
+        assert(!comment_ok(1));
+        assert(comment_ok(2));
+        assert(comment_ok(500));
+        assert(!comment_ok(2001));
+    }
+
+    test "spec size is bounded" {
+        assert(!spec_size_ok(0));
+        assert(spec_size_ok(1024));
+        assert(!spec_size_ok(70000));
+    }
+
+    test "deploy requires green checks and build" {
+        assert(!can_deploy(false, true, true));
+        assert(!can_deploy(true, false, true));
+        assert(!can_deploy(true, true, false));
+        assert(can_deploy(true, true, true));
+    }
+
+    test "star count caps cleanly" {
+        assert(star_count(1920, 1080) == STAR_MAX);
+        assert(star_count(390, 844) < STAR_MAX);
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
