@@ -1,23 +1,52 @@
 /**
  * THE PAGE AS TEXT. One pure function draws every screen of every client, at build time and again when the
  * language changes, so the words are in the file before a script runs and without a single particle.
+ * Supports screen kinds: story, objects, form, board, media.
+ * `cms` (optional) holds runtime media data fetched from /cms/<app>: about, events, quests, tours, partners.
+ * `ctx` (optional) holds runtime UI state: { mediaSelected: {kind, id} | null }.
  */
 export const OWN = {
   en: { next: 'Next', lang: 'Русский', pick: 'Choose', sent: 'Sent', kept: 'The request is ready', edit: 'Change it',
     nobody: 'This is a preview: nobody has received it. The receiver is not connected yet.', refused: 'It was not delivered. Try once more.',
     door: 'At the door', square: 'Square', threw: 'You threw', snake: 'A snake leads down', arrow: 'An arrow leads up',
     stay: 'The move is skipped', won: 'The way is complete', burn: 'The third six: back to where the run began',
+    share: 'Share', shareTg: 'Telegram', shareWa: 'WhatsApp', shareIg: 'Instagram', copy: 'Copy link', save: 'Save poster',
+    book: 'Book now', back: 'Back', events: 'Events', quests: 'Quests', tours: 'Tours', partners: 'Partners',
+    about: 'About agency', upcoming: 'Upcoming events', secret: 'Secret events', gallery: 'Gallery', video: 'Video',
+    bookNow: 'Book now', details: 'Details', conditions: 'Conditions', date: 'Date', noEvents: 'No events yet',
+    comingSoon: 'Coming soon', open: 'Open', managers: 'Event managers', managerRole: 'Event manager',
+    hintTg: 'Telegram will open with a ready message. The link shows a preview: cover, title and short description. It opens this item in the app.',
+    hintWa: 'WhatsApp will open with a ready message. The link shows a preview: cover, title and short description. It opens this item in the app.',
+    hintIg: 'Instagram does not take a link preview from the browser. We will save the poster with the cover and copy the text with the link. Paste them into your post or story.',
+    hintIgDone: 'Poster saved. Text with the link copied. Open Instagram and publish the post or story.',
+    copied: 'Link and text copied.', posterSaved: 'Poster saved.', swipe: 'Swipe photos',
     bad: { object: 'Choose one', choice: 'Choose one', text: 'Write a few words, up to 400 letters', date: 'From today, within two years', contact: 'A phone of 7 to 15 digits, or @name' } },
   ru: { next: 'Дальше', lang: 'English', pick: 'Выбрать', sent: 'Отправлено', kept: 'Заявка готова', edit: 'Изменить',
     nobody: 'Это предпросмотр: заявку никто не получил. Получатель ещё не подключён.', refused: 'Не доставлено. Попробуйте ещё раз.',
     door: 'У входа', square: 'Клетка', threw: 'Выпало', snake: 'Змея ведёт вниз', arrow: 'Стрела ведёт вверх',
-    stay: 'Ход пропущен', won: 'Путь пройден', burn: 'Третья шестёрка: назад, туда, где всё началось',
+    stay: 'Ход пропущен', won: 'Путь пройден', burn: 'Третья шестёрка: назад, туда, где всё началось.',
+    share: 'Поделиться', shareTg: 'Telegram', shareWa: 'WhatsApp', shareIg: 'Instagram', copy: 'Скопировать ссылку', save: 'Сохранить афишу',
+    book: 'Забронировать', back: 'Назад', events: 'Мероприятия', quests: 'Квесты', tours: 'Туры', partners: 'Партнёры',
+    about: 'Об агентстве', upcoming: 'Ближайшие мероприятия', secret: 'Секретные мероприятия', gallery: 'Галерея', video: 'Видео',
+    bookNow: 'Бронировать', details: 'Подробности', conditions: 'Условия', date: 'Дата', noEvents: 'Мероприятий пока нет',
+    comingSoon: 'Скоро', open: 'Открыть', managers: 'Менеджеры событий', managerRole: 'Менеджер событий',
+    hintTg: 'Откроется Telegram с готовым сообщением. По ссылке будет превью: обложка, название и краткое описание. Ссылка открывает этот материал в приложении.',
+    hintWa: 'Откроется WhatsApp с готовым сообщением. По ссылке будет превью: обложка, название и краткое описание. Ссылка открывает этот материал в приложении.',
+    hintIg: 'Instagram не принимает превью ссылки из браузера. Мы сохраним афишу с обложкой и скопируем текст со ссылкой. Вставьте их в пост или сторис.',
+    hintIgDone: 'Афиша сохранена. Текст со ссылкой скопирован. Откройте Instagram и опубликуйте пост или сторис.',
+    copied: 'Текст и ссылка скопированы.', posterSaved: 'Афиша сохранена.', swipe: 'Листайте фото',
     bad: { object: 'Выберите одно', choice: 'Выберите одно', text: 'Напишите пару слов, до 400 букв', date: 'С сегодняшнего дня, в пределах двух лет', contact: 'Телефон от 7 до 15 цифр или @имя' } },
 }
 
-export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+export const esc = s => String(s).replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-export function page(c, law, facts, lang) {
+const fmtDate = (iso, lang) => {
+  if (!iso) return ''
+  try { return new Date(iso).toLocaleDateString(lang, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) } catch { return iso }
+}
+const isPast = iso => !iso || new Date(iso) < new Date(new Date().setHours(0, 0, 0, 0))
+
+export function page(c, law, facts, lang, cms, ctx) {
   const t = s => esc(lang === 'ru' ? (facts.ru[s] ?? s) : s)
   const own = OWN[lang]
   const icon = name => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">${facts.marks[name]}</svg>`
@@ -27,9 +56,8 @@ export function page(c, law, facts, lang) {
   const filterBar = () => grouped()
     ? `<div class="filters" role="group" aria-label="${t('Filter')}">${['all', 'tours', 'events', 'quests'].map((g, n) => `<button type="button" class="kit-chip" data-filter="${g}" aria-pressed="${g === 'all'}">${t(c.FILTER_LABELS[n])}</button>`).join('')}</div>`
     : ''
-  const filterScript = () => grouped()
-    ? `<script>(() => { const apply = f => document.querySelectorAll('.objects li').forEach(li => { li.style.display = (f === 'all' || li.dataset.group === f) ? '' : 'none' }); const mark = f => document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f))); document.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; if (b.dataset.goto) { const t = document.querySelector('.tabs [data-go="' + b.dataset.goto + '"]'); if (t) t.click(); } const f = b.dataset.filter; apply(f); mark(f); setTimeout(() => apply(f), 30); }); apply('all'); })();</script>`
-    : ''
+  // Filtering is handled in app.js so the URL stays in sync and tabs share one logic.
+  const filterScript = () => ''
   const tabs = grouped()
     ? [0, 1, 1, 2].map((si, i) => {
         const f = i === 1 ? 'tours' : i === 2 ? 'events' : ''
@@ -39,17 +67,154 @@ export function page(c, law, facts, lang) {
         return `<button type="button" class="tab"${attrs}` + (f ? ` data-filter="${f}"` : '') + `${i ? '' : ' aria-current="page"'}>${icon(mark)}<span>${label}</span></button>`
       }).join('')
     : c.SCREEN_IDS.map((id, i) => `<button type="button" class="tab" data-go="${id}"${i ? '' : ' aria-current="page"'}>${icon(c.SCREEN_MARKS[i])}<span>${t(c.SCREEN_TABS[i])}</span></button>`).join('')
+
+  // ---------- CMS media ----------
+  const events = (cms && cms.events) || []
+  const quests = (cms && cms.quests) || []
+  const tours = (cms && cms.tours) || []
+  const partners = (cms && cms.partners) || []
+  const managers = (cms && cms.managers) || []
+  const about = (cms && cms.about) || {}
+  const now = new Date(); now.setHours(0, 0, 0, 0)
+  const future = events.filter(e => !isPast(e.date)).sort((a, b) => new Date(a.date) - new Date(b.date))
+  const upcoming = future.filter(e => !e.is_secret).slice(0, 3)
+  const secretEvents = future.filter(e => e.is_secret)
+
+  const kindLabel = (kind) => t(kind === 'event' ? 'events' : kind === 'quest' ? 'quests' : kind === 'tour' ? 'tours' : 'partners')
+  const coverOf = (item, kind) => item.cover || `https://app.t27.ai/goodtime-media/${kind}.jpg`
+
+  const managerCard = (m) => `<li class="team-card kit-card"><div class="team-ava" aria-hidden="true">${esc((m.title || '?').trim().slice(0, 1).toUpperCase())}</div><div class="team-info"><b>${esc(m.title)}</b><span>${esc(m.role || own.managerRole)}</span>${m.description ? `<p>${esc(m.description)}</p>` : ''}</div></li>`
+
+  const mediaCard = (item, kind) => {
+    const cover = coverOf(item, kind)
+    const meta = [`<span class="media-kind">${kindLabel(kind)}</span>`]
+    if (kind === 'event') {
+      meta.push(item.is_secret ? `<span class="media-secret">${own.secret}</span>` : `<span class="media-date">${fmtDate(item.date, lang)}</span>`)
+    }
+    return `<li class="media-card" data-${kind}="${esc(item.id)}">
+      <div class="media-cover" style="background-image:url(${esc(cover)})"></div>
+      <div class="media-body">
+        <div class="media-meta">${meta.join('')}</div>
+        <h3 class="media-title">${esc(item.title)}</h3>
+        <p class="media-desc">${esc(item.description)}</p>
+      </div>
+      <button type="button" class="kit-primary wide media-open" data-${kind}="${esc(item.id)}">${own.open}</button>
+    </li>`
+  }
+
+  const mediaGallery = (item) => {
+    const gal = (item.gallery && item.gallery.length) ? item.gallery : (item.cover ? [item.cover] : [])
+    const hasVideo = !!item.video
+    if (!gal.length && !hasVideo) return ''
+    const slides = gal.map((u, i) => `<div class="gal-slide" data-src="${esc(u)}" data-idx="${i}" style="background-image:url(${esc(u)})"><span class="gal-count">${i + 1} / ${gal.length}</span></div>`).join('')
+    const vid = hasVideo ? `<div class="gal-slide gal-video" data-video="${esc(item.video)}"><div class="gal-video-bg" style="background-image:url(${esc(item.cover || gal[0] || '')})"></div><button type="button" class="gal-play" aria-label="${own.video}"><span class="gal-play-icon"></span><span>${own.video}</span></button></div>` : ''
+    return `<div class="media-gal"><div class="gal-slides">${slides}${vid}</div>${(gal.length + (hasVideo ? 1 : 0)) > 1 ? `<div class="gal-hint">${own.swipe}</div>` : ''}</div>`
+  }
+
+  const mediaDetail = (item, kind) => {
+    const cover = coverOf(item, kind)
+    const hasGal = item.gallery && item.gallery.length
+    const hasVideo = !!item.video
+    return `<section class="media-detail" aria-label="${esc(item.title)}">
+      <button type="button" class="media-close" data-media-back>${own.back}</button>
+      <div class="detail-cover" style="background-image:url(${esc(cover)})"></div>
+      <div class="detail-body">
+        <div class="detail-head">
+          <div class="detail-meta"><span class="detail-kind">${kindLabel(kind)}</span>${kind === 'event' ? `<span class="detail-date">${own.date}: ${fmtDate(item.date, lang)}</span>` : ''}${kind === 'event' ? `<span class="detail-cond">${own.conditions}: ${esc(item.conditions || '')}</span>` : ''}</div>
+          <h1 class="detail-title">${esc(item.title)}</h1>
+        </div>
+        <p class="detail-desc">${esc(item.description)}</p>
+        ${(hasGal || hasVideo) ? mediaGallery(item) : ''}
+        <div class="detail-actions">
+          ${kind === 'partner' && item.link ? `<a href="${esc(item.link)}" target="_blank" rel="noopener" class="kit-primary wide">${item.button || own.open}</a>` : ''}
+          ${(kind === 'event' || kind === 'quest' || kind === 'tour') ? `<button type="button" class="kit-primary wide media-book" data-${kind}="${esc(item.id)}">${own.bookNow}</button>` : ''}
+          <button type="button" class="kit-quiet wide media-share" data-share="${kind}:${esc(item.id)}">${own.share}</button>
+        </div>
+      </div>
+    </section>`
+  }
+
+  // ---------- Draw ----------
   const draw = {
-    story: () => `<div class="track" style="--slides:${c.SLIDE_WORDS.length};--step:${law.STORY_TRACK_PCT}"><div class="stage">
-<h1>${esc(c.NAME)}</h1>
-<div class="slides">${c.SLIDE_WORDS.map((w, i) => `<article><h2>${t(w)}</h2><p>${t(c.SLIDE_LINES[i])}</p></article>`).join('')}</div>
-<button type="button" class="kit-primary wide" data-go="${c.SCREEN_IDS[1]}">${t(c.SCREEN_TABS[1])}</button></div></div>`,
-    objects: i => `${head(i)}${filterBar()}<ul class="objects">${c.OBJ_IDS.map((id, k) => `<li data-group="${grouped() ? c.OBJ_GROUPS[k] : 'all'}"><button type="button" class="kit-choice object" data-pick="${id}">
-${icon(c.OBJ_MARKS[k])}<span><b>${t(c.OBJ_NAMES[k])}</b><small>${t(c.OBJ_NOTES[k])}</small></span></button></li>`).join('')}</ul>`,
-    form: i => `${head(i)}<form novalidate>${c.FIELD_IDS.map((id, k) => field(id, k)).join('')}
-<button type="submit" class="kit-primary wide">${t(c.SEND)}</button></form><section class="done" hidden tabindex="-1" aria-live="polite"></section>`,
-    board: i => `${head(i)}<div class="play"><p class="told" role="status"></p>
-<button type="button" class="kit-primary wide" data-roll>${t(c.ROLL)}</button></div>${board()}`,
+    story: () => {
+      const evCard = (e, secret) => `<article class="home-event${secret ? ' home-event--secret' : ''}" data-event="${esc(e.id)}" role="button" tabindex="0">
+        <div class="home-event-cover" style="background-image:url(${esc(coverOf(e, 'event'))})"><span class="feature-badge${secret ? ' feature-badge--secret' : ''}">${secret ? own.secret : fmtDate(e.date, lang)}</span></div>
+        <div class="home-event-body"><h3>${esc(e.title)}</h3><p>${secret ? esc(e.description).slice(0, 96) + '…' : esc(e.description)}</p><span class="home-event-more">${own.details} →</span></div>
+      </article>`
+      const partnerCard = (p) => `<article class="home-partner" data-partner="${esc(p.id)}">
+        <div class="home-partner-cover" style="background-image:url(${esc(p.cover || '')})"></div>
+        <div class="home-partner-body"><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.link ? `<a class="kit-primary wide" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.button || own.open)}</a>` : ''}</div>
+      </article>`
+      return `<div class="track" style="--slides:${c.SLIDE_WORDS.length};--step:${law.STORY_TRACK_PCT}"><div class="stage">\n<h1>${esc(c.NAME)}</h1>\n<div class="slides">${c.SLIDE_WORDS.map((w, i) => `<article><h2>${t(w)}</h2><p>${t(c.SLIDE_LINES[i])}</p></article>`).join('')}</div></div></div>
+<div class="home-sheet">
+${quests.length ? `<div class="home-block"><h2>${own.quests}</h2><div class="home-list">${quests.map(q => `<article class="home-card" data-quest="${esc(q.id)}"><div class="home-cover" style="background-image:url(${esc(q.cover || '')})"><div class="home-media">${(q.gallery && q.gallery.length > 1) ? `<span>${own.gallery} · ${q.gallery.length}</span>` : ''}${q.video ? `<span>▶ ${own.video}</span>` : ''}</div></div><div class="home-info"><h3 class="home-title">${esc(q.title)}</h3><div class="home-desc">${esc(q.description)}</div></div></article>`).join('')}</div></div>` : ''}
+${upcoming.length ? `<div class="home-block"><h2>${own.upcoming}</h2><div class="home-events">${upcoming.map(e => evCard(e, false)).join('')}</div></div>` : ''}
+${secretEvents.length ? `<div class="home-block"><h2>${own.secret}</h2><div class="home-events">${secretEvents.map(e => evCard(e, true)).join('')}</div></div>` : ''}
+${partners.length ? `<div class="home-block"><h2>${own.partners}</h2><div class="home-partners">${partners.map(partnerCard).join('')}</div></div>` : ''}
+${managers.length ? `<div class="home-block"><h2>${own.managers}</h2><ul class="team-grid">${managers.map(managerCard).join('')}</ul></div>` : ''}
+${aboutBlock}
+<button type="button" class="kit-primary wide home-cta" data-go="${c.SCREEN_IDS[1]}">${t(c.SCREEN_TABS[1])}</button></div>`
+    },
+    objects: i => {
+      const cmsEvents = (cms && cms.events) || []
+      const cmsQuests = (cms && cms.quests) || []
+      const cmsTours = (cms && cms.tours) || []
+      const featureCard = (item, kind) => {
+        const cover = coverOf(item, kind)
+        const badges = [`<span class="feature-badge">${kindLabel(kind)}</span>`]
+        if (kind === 'event') {
+          badges.push(item.is_secret ? `<span class="feature-badge feature-badge--secret">${own.secret}</span>` : item.date ? `<span class="feature-badge">${fmtDate(item.date, lang)}</span>` : '')
+        }
+        return `<li data-group="${kind}s"><article class="feature-card" data-${kind}="${esc(item.id)}" role="button" tabindex="0">
+          <div class="feature-cover" style="background-image:url(${esc(cover)})"><div class="feature-badges">${badges.join('')}</div></div>
+          <div class="feature-body">
+            <h3 class="feature-title">${esc(item.title)}</h3>
+            <p class="feature-desc">${esc(item.description || item.conditions || '')}</p>
+            <div class="feature-meta"><span>${kind === 'event' && item.conditions ? esc(item.conditions) : kindLabel(kind)}</span><span class="feature-more">${own.details}</span></div>
+          </div>
+        </article></li>`
+      }
+      const cmsItems = (cms && Array.isArray(cms.items)) ? cms.items : []
+      const itemCard = (it) => `<li data-group="all"><article class="feature-card" data-cms-item="${esc(it.id || '')}">
+          <div class="feature-cover" style="background-image:url(${esc(it.cover || (it.gallery && it.gallery[0]) || '')})"></div>
+          <div class="feature-body"><h3 class="feature-title">${esc(it.title || '')}</h3><p class="feature-desc">${esc(it.description || '')}</p></div>
+        </article></li>`
+      const replaced = grouped() ? { events: cmsEvents.length > 0, tours: cmsTours.length > 0, quests: cmsQuests.length > 0 } : {}
+      const specRows = c.OBJ_IDS.map((id, k) => {
+        const g = grouped() ? c.OBJ_GROUPS[k] : 'all'
+        if (g !== 'all' && replaced[g]) return '' // replaced by real CMS cards below
+        return `<li data-group="${g}"><button type="button" class="kit-choice object" data-pick="${id}">\n${icon(c.OBJ_MARKS[k])}<span><b>${t(c.OBJ_NAMES[k])}</b><small>${t(c.OBJ_NOTES[k])}</small></span></button></li>`
+      }).join('')
+      const cmsRows = [
+        ...cmsEvents.map(e => featureCard(e, 'event')),
+        ...cmsTours.map(t => featureCard(t, 'tour')),
+        ...cmsQuests.map(q => featureCard(q, 'quest')),
+      ].join('')
+      return `${head(i)}${filterBar()}<ul class="objects">${cmsItems.map(itemCard).join('')}${cmsRows}${specRows}</ul>`
+    },
+    form: i => `${head(i)}<form novalidate>${c.FIELD_IDS.map((id, k) => field(id, k)).join('')}\n<button type="submit" class="kit-primary wide">${t(c.SEND)}</button></form><section class="done" hidden tabindex="-1" aria-live="polite"></section>`,
+    board: i => `${head(i)}<div class="play"><p class="told" role="status"></p>\n<button type="button" class="kit-primary wide" data-roll>${t(c.ROLL)}</button></div>${board()}`,
+    media: i => {
+      const sel = ctx && ctx.mediaSelected
+      if (sel && sel.kind === 'about') return `${head(i)}${aboutBlock}`
+      if (sel) {
+        let item
+        if (sel.kind === 'event') item = events.find(e => e.id === sel.id)
+        else if (sel.kind === 'quest') item = quests.find(q => q.id === sel.id)
+        else if (sel.kind === 'tour') item = tours.find(t => t.id === sel.id)
+        else if (sel.kind === 'partner') item = partners.find(p => p.id === sel.id)
+        if (!item) return `${head(i)}<p>${own.none || t('Choose an item from the list')}</p><button type="button" class="kit-quiet wide" data-media-back>${own.back}</button>`
+        return `${head(i)}${mediaDetail(item, sel.kind)}`
+      }
+      const allCards = [
+        ...events.map(e => ({ ...e, kind: 'event' })),
+        ...quests.map(q => ({ ...q, kind: 'quest' })),
+        ...tours.map(t => ({ ...t, kind: 'tour' })),
+        ...partners.map(p => ({ ...p, kind: 'partner' }))
+      ]
+      const team = managers.length ? `<div class="home-block"><h2>${own.managers}</h2><ul class="team-grid">${managers.map(managerCard).join('')}</ul></div>` : ''
+      return `${head(i)}${team}${filterBar()}<ul class="objects media-grid">${allCards.map(item => mediaCard(item, item.kind)).join('')}</ul>`
+    },
   }
   function field(id, k) {
     const kind = c.FIELD_KINDS[k]
@@ -57,7 +222,11 @@ ${icon(c.OBJ_MARKS[k])}<span><b>${t(c.OBJ_NAMES[k])}</b><small>${t(c.OBJ_NOTES[k
     const plain = `id="f-${id}" name="${id}" class="kit-field" aria-labelledby="q-${id}" aria-describedby="e-${id}" placeholder="${t(c.FIELD_HINTS[k])}"`
     const chips = (values, names) => `<div class="chips" role="group" aria-labelledby="q-${id}">${values.map((v, n) => `<button type="button" class="kit-chip" aria-pressed="false" data-field="${id}" data-value="${esc(v)}">${t(names[n])}</button>`).join('')}</div>`
     const body = {
-      object: () => chips(c.OBJ_IDS, c.OBJ_NAMES),
+      object: () => {
+        const ids = [...c.OBJ_IDS, ...events.map(e => e.id), ...quests.map(q => q.id), ...tours.map(t => t.id)]
+        const names = [...c.OBJ_NAMES, ...events.map(e => e.title), ...quests.map(q => q.title), ...tours.map(t => t.title)]
+        return chips(ids, names)
+      },
       choice: () => chips(c.FIELD_PICKS[k].split('|'), c.FIELD_PICKS[k].split('|')),
       text: () => `<textarea ${plain} rows="3" maxlength="${law.TEXT_MAX}"></textarea>`,
       date: () => `<input ${plain} type="date">`,
@@ -83,12 +252,15 @@ ${icon(c.OBJ_MARKS[k])}<span><b>${t(c.OBJ_NAMES[k])}</b><small>${t(c.OBJ_NOTES[k
       const bend = s => `${(x + (X - x) * s + px * 4 * (s < 0.5 ? 1 : -1)).toFixed(1)} ${(y + (Y - y) * s + py * 4 * (s < 0.5 ? 1 : -1)).toFixed(1)}`
       return `<path class="snake" d="M${x} ${y}C${bend(0.25)} ${bend(0.75)} ${X} ${Y}"/><circle class="snake-head" cx="${x}" cy="${y}" r="1.1"/>`
     }).join('')
-    return `<div class="board" style="--columns:${c.COLUMNS}"><ol aria-hidden="true">${cells}</ol>
-<svg viewBox="0 0 ${c.COLUMNS * 10} ${c.ROWS * 10}" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6"/></marker></defs>${ways}</svg></div>`
+    return `<div class="board" style="--columns:${c.COLUMNS}"><ol aria-hidden="true">${cells}</ol>\n<svg viewBox="0 0 ${c.COLUMNS * 10} ${c.ROWS * 10}" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6"/></marker></defs>${ways}</svg></div>`
   }
+
+  const aboutBlock = about && about.title ? `<section class="about-block"><div class="about-cover" style="background-image:url(${esc(about.cover || '')})"></div><div class="about-body"><h2>${esc(about.title)}</h2><div class="about-text">${esc(about.text).replace(/\n/g, '<br>')}</div><button type="button" class="kit-quiet wide media-share" data-share="about">${own.share}</button></div></section>` : ''
 
   return `<div class="plate" aria-hidden="true"><svg class="nn-dust" viewBox="0 0 100 100"></svg></div>
 <div class="bar"><b>${esc(c.NAME)}</b><button type="button" class="kit-quiet" data-lang>${own.lang}</button></div>
 <main>${c.SCREEN_IDS.map((id, i) => `<section id="${id}" class="screen screen--${c.SCREEN_KINDS[i]}"${i ? ' hidden' : ''}>${draw[c.SCREEN_KINDS[i]](i)}</section>`).join('')}</main>
-<nav class="tabs" aria-label="${esc(c.NAME)}">${tabs}</nav>${filterScript()}`
+<nav class="tabs" aria-label="${esc(c.NAME)}">${tabs}</nav>${filterScript()}
+<div class="lightbox" hidden><div class="lb-img" style="background-image:url('')"></div><button type="button" class="lb-nav lb-prev" data-lb-nav="-1" aria-label="${own.back}">‹</button><button type="button" class="lb-nav lb-next" data-lb-nav="1" aria-label="${own.open}">›</button><button type="button" class="kit-quiet" data-media-close-lb>${own.back}</button></div>
+<div class="share-modal" hidden><div class="share-card"><h3>${own.share}</h3><div class="share-preview"><div class="share-prev-cover"></div><div class="share-prev-info"><b class="share-prev-title"></b><p class="share-prev-desc"></p><span class="share-prev-url"></span></div></div><p class="share-hint"></p><div class="share-row"><button type="button" class="kit-chip share-tg" data-share-go="tg">${own.shareTg}</button><button type="button" class="kit-chip share-wa" data-share-go="wa">${own.shareWa}</button><button type="button" class="kit-chip share-ig" data-share-go="ig">${own.shareIg}</button></div><div class="share-row"><button type="button" class="kit-quiet wide" data-share-copy>${own.copy}</button><button type="button" class="kit-quiet wide" data-share-save>${own.save}</button></div><button type="button" class="kit-quiet wide" data-share-close>${own.back}</button></div></div>`
 }
