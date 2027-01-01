@@ -10,8 +10,10 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 .plate, .plate > svg { position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 0; }
 .plate { pointer-events: none; }
-/* The dust is a background: bright on the home hero, quiet behind the content of other screens. */
-body:not([data-screen='home']) .plate { opacity: .28; }
+/* Outside home the dust sits in the scroll view and takes 42% of the height (HEAD_PCT), so it scrolls away with the page. It is the title of the tab, like on home: the content starts below it. */
+body:not([data-screen='home']) .plate { position: absolute; inset: 0 0 auto; height: 100dvh; overflow: hidden; }
+body:not([data-screen='home']) .screen:not(.screen--story) { padding-top: calc(42dvh + 6px); }
+.screen:not(.screen--story) .head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .mark { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- top bar ---- */
@@ -125,6 +127,12 @@ main { position: relative; z-index: 1; min-height: 100dvh; }
 .about-body h2 { font: 600 17px/1.3 Outfit, system-ui, sans-serif; color: var(--kit-metal); margin-bottom: 8px; }
 .about-text { color: var(--kit-muted); font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; margin-bottom: 14px; }
 
+/* ---- info (plain text blocks) ---- */
+.info-list { display: grid; gap: 12px; }
+.info-block { padding: 16px; border: 1px solid var(--kit-line); border-radius: var(--kit-card); background: var(--kit-surface); text-align: left; }
+.info-block h2 { font: 600 17px/1.3 Outfit, system-ui, sans-serif; color: var(--kit-metal); margin-bottom: 6px; }
+.info-block p { color: var(--kit-muted); font-size: 14.5px; line-height: 1.5; }
+
 /* ---- form ---- */
 form, .field { display: grid; gap: 10px; }
 form { gap: 20px; }
@@ -162,8 +170,14 @@ form { gap: 20px; }
 .screen:not(.screen--story) { animation: arrive .35s ease .45s backwards; }
 .is-still .screen { animation: none; }
 
+/* ---- while the field starts: no word is shown until the dust or the plain text is ready ---- */
+html.is-booting body > :not(.plate) { visibility: hidden; }
+html.is-booting body.is-still .plate { display: block; }
+
 /* ---- no particles: every word stands as plain text ---- */
 .is-still .plate { display: none; }
+.is-still .screen:not(.screen--story) { padding-top: calc(env(safe-area-inset-top, 0px) + 82px); }
+.is-still .screen:not(.screen--story) .head h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 .is-still h1, .is-still .slides h2, .is-still .stage > h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 .is-still h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 700; line-height: 1.1; text-align: center; margin-bottom: 14px; text-wrap: balance; }
 .is-still .track { height: auto; }
@@ -312,3 +326,49 @@ html, body { overflow-x: hidden; }
 .onboard-card h2 { font: 700 22px/1.2 Outfit, system-ui, sans-serif; color: var(--kit-metal); }
 .onboard-text { color: var(--kit-muted); font-size: 15px; line-height: 1.5; }
 .onboard-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+
+/* ---- home cards: richer covers, softer surfaces, clear hover ---- */
+.home-card, .home-event, .home-partner, .team-card {
+  background: linear-gradient(180deg, #17171a 0%, #0d0d0f 100%);
+  border-color: rgba(255, 255, 255, .10);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .38);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.home-card:hover, .home-event:hover, .home-partner:hover, .team-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, .38);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .55);
+}
+.home-card:active, .home-event:active, .home-partner:active { transform: translateY(-1px) scale(.995); }
+.home-cover, .home-event-cover, .home-partner-cover { position: relative; aspect-ratio: 16 / 10; transition: transform .5s ease; }
+.home-card:hover .home-cover, .home-event:hover .home-event-cover, .home-partner:hover .home-partner-cover { transform: scale(1.045); }
+.home-cover::after, .home-event-cover::after, .home-partner-cover::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .12) 45%, rgba(0, 0, 0, 0) 100%);
+}
+.home-info { padding: 16px 18px 18px; gap: 8px; }
+.home-title { font: 600 16.5px/1.3 Outfit, system-ui, sans-serif; letter-spacing: -.01em; color: #fff; }
+.home-desc { font-size: 14px; line-height: 1.5; color: #b9b9be; -webkit-line-clamp: 2; }
+.home-event-body { padding: 16px 18px 18px; }
+.home-event-body h3 { font-size: 19px; letter-spacing: -.01em; }
+.home-event-body p { color: #b9b9be; font-size: 14px; }
+.home-event-more { margin-top: 12px; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; color: var(--kit-metal); font-size: 10.5px; }
+.home-event-cover .feature-badge { top: 12px; left: 12px; padding: 5px 11px; background: rgba(0, 0, 0, .58); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.home-partner-body { padding: 16px 18px 18px; gap: 12px; }
+.home-partner-body h3 { font-size: 19px; letter-spacing: -.01em; }
+.home-partner-body p { color: #b9b9be; }
+.home-partner-body a { border-radius: 999px; }
+.home-media span { padding: 5px 10px; background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.team-card { padding: 16px; }
+.home-block h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.home-block h2::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, .10); }
+@media (max-width: 380px) { .tab { font-size: 10px; } .tab .mark { width: 20px; height: 20px; } }
+
+/* ---- real estate cards ---- */
+.estate-card .feature-cover { aspect-ratio: 16 / 10; }
+.estate-cover--empty { background-image: linear-gradient(135deg, #1d1d20 0%, #0b0b0d 100%); display: grid; place-items: center; }
+.estate-cover--empty .mark { position: relative; z-index: 1; width: 54px; height: 54px; color: rgba(255, 255, 255, .22); }
+.estate-price { font: 700 20px/1.2 Outfit, system-ui, sans-serif; letter-spacing: -.01em; color: #fff; }
+.estate-specs { color: var(--kit-dust); font: 600 10.5px var(--kit-mono); letter-spacing: .06em; text-transform: uppercase; }
+.detail-price { font: 700 18px Outfit, system-ui, sans-serif; color: #fff; }
+.feature-badge--price { background: rgba(255, 255, 255, .92); color: #000; font-weight: 700; }
