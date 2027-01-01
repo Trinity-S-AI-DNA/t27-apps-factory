@@ -13,8 +13,11 @@ module factory {
     // ---- What an application is made of ------------------------------------------------
     // story: slides in star particles that the scroll moves. objects: what the client offers. form: a request.
     // board: a game on squares whose rule is in the client's own spec.
-    pub const SCREEN_KINDS : [4]str = ["story", "objects", "form", "board"];
+    // media: a screen of cards from CMS — cover, gallery, video, date, conditions, link.
+    pub const SCREEN_KINDS : [6]str = ["story", "objects", "form", "board", "media", "info"];
     pub const FIELD_KINDS : [5]str = ["object", "choice", "text", "date", "contact"];
+    // What one media card may carry: cover image, photo gallery, video, text, a date, a link.
+    pub const MEDIA_FIELD_KINDS : [6]str = ["cover", "gallery", "video", "text", "date", "link"];
     pub const LANGS : [2]str = ["en", "ru"];
     pub const LANG_FIRST : str = "en";
 
@@ -25,6 +28,7 @@ module factory {
     pub const SLIDES_MAX : u32 = 7;
     pub const OBJECTS_MAX : u32 = 27;
     pub const FIELDS_MAX : u32 = 9;
+    pub const MEDIA_MAX : u32 = 9;
     // Letters of particles read well from about thirty pixels up, so a slide is short.
     pub const WORD_MAX : u32 = 24;
     pub const TAB_MAX : u32 = 12;
@@ -202,6 +206,15 @@ module factory {
         assert(fps_floor(false) == FRAMES_MIN);
         assert(fps_floor(true) == SOFTWARE_FRAMES_MIN);
         assert(SOFTWARE_FRAMES_MIN < FRAMES_MIN);
+    }
+    test "media is a lawful screen kind and has a field-kind list" {
+        for (0..6) |i| {
+            assert(SCREEN_KINDS[i] == "story" or SCREEN_KINDS[i] == "objects" or SCREEN_KINDS[i] == "form" or SCREEN_KINDS[i] == "board" or SCREEN_KINDS[i] == "media" or SCREEN_KINDS[i] == "info");
+        }
+        assert(SCREEN_KINDS[5] == "info");
+        assert(MEDIA_FIELD_KINDS[0] == "cover");
+        assert(MEDIA_FIELD_KINDS[5] == "link");
+        assert(MEDIA_MAX == 9);
     }
 }
 

@@ -1,60 +1,155 @@
 // SPDX-License-Identifier: Apache-2.0
-// specs/goodtime.t27 -- the application of Good Time Agency, an organiser of events. The subject and the words follow
-// welcome-doors.t27 (999-multibots-telegraf). Russian: words/goodtime.ru.json.
+// specs/goodtime.t27 -- Good Time Agency full catalogue: 10 real island tours + 3 events + 3 quests.
+// Sources: src/ui/screens/tours_screen.rs (PACKAGES 1..10), events.t27, quests.t27.
+// Russian: words/goodtime.ru.json.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
 module goodtime {
     pub const KIND : str = "app";
     pub const ID : str = "goodtime";
-    pub const VERSION : u8 = 1;
+    pub const VERSION : u8 = 2;
     pub const NAME : str = "Good Time Agency";
     pub const MARK : str = "party";
 
-    pub const SCREEN_IDS : [3]str = ["home", "events", "plan"];
-    pub const SCREEN_KINDS : [3]str = ["story", "objects", "form"];
-    pub const SCREEN_TABS : [3]str = ["Home", "Events", "Plan"];
-    pub const SCREEN_WORDS : [3]str = ["", "Your event", "The plan"];
-    pub const SCREEN_LINES : [3]str = [
+    pub const SCREEN_IDS : [5]str = ["home", "catalog", "plan", "media", "about"];
+    pub const SCREEN_KINDS : [5]str = ["story", "objects", "form", "media", "info"];
+    pub const SCREEN_TABS : [5]str = ["Home", "Tours", "Plan", "Media", "About"];
+    pub const SCREEN_WORDS : [5]str = ["", "Tours and Events", "The plan", "Media", "Good time"];
+    pub const SCREEN_LINES : [5]str = [
         "",
-        "Choose what we are putting together.",
-        "The date, the place and the guests: the rest is ours."
+        "10 island tours, private events and quests on Koh Phangan.",
+        "The date, the place and the guests: the rest is ours.",
+        "Photos, videos and details of every event, tour and quest.",
+        ""
     ];
-    pub const SCREEN_MARKS : [3]str = ["house", "calendar", "send"];
+    pub const SCREEN_MARKS : [5]str = ["house", "palmtree", "send", "sparkles", "party"];
 
-    pub const SLIDE_WORDS : [4]str = ["Good time", "Parties", "Weddings", "Conferences"];
+    pub const SLIDE_WORDS : [4]str = ["Good time", "Island tours", "Events", "Quests"];
     pub const SLIDE_LINES : [4]str = [
-        "An event is put together for you, from the idea to the last guest.",
-        "A birthday, a team evening, a party for friends.",
-        "A day that goes the way you have imagined it.",
-        "Speakers, a hall, guests and a schedule in one pair of hands."
+        "Tours, parties, weddings and quests - from the first idea to the last guest.",
+        "10 routes across Koh Phangan: base, yoga retreats, party, moto and secret.",
+        "Birthdays, villa rooftop nights, weddings and conferences in one pair of hands.",
+        "Pirate quest, hidden beaches and quad villa routes for your crew."
     ];
-    pub const SLIDE_MARKS : [4]str = ["party", "music", "heart", "mic"];
+    pub const SLIDE_MARKS : [4]str = ["party", "palmtree", "music", "sparkles"];
 
-    pub const OBJ_IDS : [3]str = ["party", "wedding", "conference"];
-    pub const OBJ_NAMES : [3]str = ["Party", "Wedding", "Conference"];
-    pub const OBJ_NOTES : [3]str = [
-        "Birthday, team evening, party for friends",
-        "Ceremony, dinner and everything between them",
-        "Speakers, hall, registration and schedule"
+    pub const FILTER_LABELS : [5]str = ["All", "Tours", "Events", "Quests", "Villas"];
+    pub const FILTER_MARKS : [4]str = ["palmtree", "music", "sparkles", "house"];
+    pub const FILTER_LINES : [4]str = [
+        "10 routes across Koh Phangan: base, yoga retreats, party, moto and secret.",
+        "Birthdays, villa rooftop nights, weddings and conferences in one pair of hands.",
+        "Pirate quest, hidden beaches and quad villa routes for your crew.",
+        "Villas in Srithanu: Palm Paradise, Tropical Paradise and Sunset Paradise."
     ];
-    pub const OBJ_MARKS : [3]str = ["music", "heart", "mic"];
+
+    // 10 Tours (from tours_screen.rs) + 3 Events + 3 Quests = 16 items
+    pub const OBJ_IDS : [16]str = [
+        "base-5", "base-7", "base-10",
+        "yoga-5", "yoga-7",
+        "party-5", "party-7",
+        "unknown-phangan-7", "moto-7", "secret",
+        "party", "wedding", "conference",
+        "pirate-quest", "beaches-quest", "quad-quest"
+    ];
+    pub const OBJ_GROUPS : [16]str = [
+        "tours", "tours", "tours",
+        "tours", "tours",
+        "tours", "tours",
+        "tours", "tours", "tours",
+        "events", "events", "events",
+        "quests", "quests", "quests"
+    ];
+    pub const OBJ_NAMES : [16]str = [
+        "Base tour 5 days", "Base tour 7 days", "Base tour 10 days",
+        "Yoga retreat 5 days", "Yoga retreat 7 days",
+        "Party tour 5 days", "Party tour 7 days",
+        "Undiscovered Phangan", "Moto tour 7 days", "Secret tour",
+        "Party", "Wedding", "Conference",
+        "Pirate quest", "Beaches quest", "Quad villa quest"
+    ];
+    pub const OBJ_NOTES : [16]str = [
+        "Sunsets, beaches and night market in a short window",
+        "Snorkeling, yacht, waterfalls, temples and sunrises",
+        "Ten days with free days to see everything and rest",
+        "Practice, waterfalls and quiet retreat rhythm",
+        "A full week of morning and evening practice",
+        "The island main parties across five days",
+        "A week of parties with beach days in between",
+        "Off the tourist trail: bays, viewpoints and local spots",
+        "Around the island on bikes with riding lesson on day one",
+        "Custom program built privately for your group",
+        "Birthday, team evening or private villa rooftop party",
+        "Ceremony, dinner and everything between them",
+        "Speakers, hall, registration and schedule",
+        "Island treasure route with riddles and finale",
+        "Hidden coves and sunset viewpoints challenge",
+        "Jungle quad trail and luxury villa finish"
+    ];
+    pub const OBJ_MARKS : [16]str = [
+        "palmtree", "star", "calendar",
+        "flower", "heart",
+        "music", "party",
+        "sparkles", "arrow", "key",
+        "music", "heart", "mic",
+        "dice", "palmtree", "key"
+    ];
     pub const OBJ_OPENS : str = "plan";
     pub const OBJ_FIELD : str = "what";
 
     pub const FIELD_IDS : [6]str = ["what", "when", "guests", "place", "words", "contact"];
     pub const FIELD_KINDS : [6]str = ["object", "date", "choice", "choice", "text", "contact"];
-    pub const FIELD_ASKS : [6]str = ["What are we organising?", "What day?", "How many guests?", "Is there a place?", "What should it be like?", "How do we answer you?"];
-    pub const FIELD_HINTS : [6]str = ["", "", "", "", "Mood, music, what matters most", "Phone or @name in Telegram"];
+    pub const FIELD_ASKS : [6]str = [
+        "What are we organising?",
+        "What day?",
+        "How many guests?",
+        "Is there a place?",
+        "What should it be like?",
+        "How do we answer you?"
+    ];
+    pub const FIELD_HINTS : [6]str = [
+        "", "", "", "",
+        "Route, mood, music, what matters most",
+        "Phone or @name in Telegram"
+    ];
     pub const FIELD_NEEDED : [6]bool = [true, true, true, false, false, true];
-    pub const FIELD_PICKS : [6]str = ["", "", "Up to 20|20 to 50|50 to 100|More than 100", "Yes|Help me find one", "", ""];
+    pub const FIELD_PICKS : [6]str = [
+        "", "",
+        "Up to 20|20 to 50|50 to 100|More than 100",
+        "Yes|Help me find one",
+        "", ""
+    ];
     pub const FIELD_IF : [6]str = ["", "", "", "", "", ""];
     pub const SEND : str = "Send the plan";
 
+    // Media screen: cover, gallery, video, text, date, link — all from CMS.
+    pub const MEDIA_KINDS : [6]str = ["cover", "gallery", "video", "text", "date", "link"];
+    pub const MEDIA_ASKS : [6]str = [
+        "Cover image", "Photo gallery", "Video", "Description", "Date", "Link"
+    ];
+    pub const MEDIA_HINTS : [6]str = [
+        "Main poster image", "Carousel of photos", "Video file or URL", "What it is about", "When it happens", "External link or button"
+    ];
+    pub const MEDIA_PICKS : [6]str = ["", "", "", "", "", ""];
+    pub const MEDIA_NEEDED : [6]bool = [true, false, false, true, false, false];
+
     pub const NEVER : [5]str = ["guarantee", "cheapest", "$", "THB", "sold out"];
 
-    test "every event can be planned" {
+    test "media screen is the fourth tab" {
+        assert(SCREEN_IDS[3] == "media");
+        assert(SCREEN_KINDS[3] == "media");
+        assert(SCREEN_TABS[3] == "Media");
+    }
+    test "media has six field kinds up to the limit" {
+        assert(MEDIA_KINDS[0] == "cover");
+        assert(MEDIA_KINDS[5] == "link");
+        assert(MEDIA_NEEDED[0] == true);
+    }
+
+    test "every tour, event and quest can be planned" {
         assert(OBJ_OPENS == SCREEN_IDS[2]);
         assert(OBJ_FIELD == FIELD_IDS[0]);
+        assert(OBJ_IDS[0] == "base-5");
+        assert(OBJ_IDS[9] == "secret");
     }
     test "an event has a day and guests" {
         assert(FIELD_NEEDED[1]);
