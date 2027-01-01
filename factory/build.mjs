@@ -27,21 +27,28 @@ export async function make(dir, id, out = join(ROOT, 'dist')) {
   compile(ROOT, 'factory')
   const { tests } = compile(dir, id)
   const [law, client] = [await load('factory'), await load(id)]
-  const ru = JSON.parse(readFileSync(join(dir, 'words', `${id}.ru.json`), 'utf8'))
+  const wordsDir = join(dir, 'words')
+  const langFiles = readdirSync(wordsDir).filter(f => f.startsWith(`${id}.`) && f.endsWith('.json'))
+  const langs = {}
+  for (const f of langFiles) {
+    const lang = f.slice(id.length + 1, -5)
+    try { langs[lang] = JSON.parse(readFileSync(join(wordsDir, f), 'utf8')) } catch (e) {}
+  }
+  const ru = langs.ru || {}
   const kit = marks()
   const own = testSpec(dir, id)
   const bad = check(client, law, ru, kit, tests)
   if (own.fail !== 0 || own.pass !== tests) bad.push(`the spec's own tests: ${own.pass} of ${tests} pass`)
   if (bad.length) throw Object.assign(new Error(`${id} cannot be built:\n- ${bad.join('\n- ')}`), { bad })
 
-  const used = [...new Set([client.MARK, ...client.SCREEN_MARKS, ...client.SLIDE_MARKS, ...(client.OBJ_MARKS ?? [])])]
+  const used = [...new Set([client.MARK, ...client.SCREEN_MARKS, ...client.SLIDE_MARKS, ...(client.FILTER_MARKS ?? []), ...(client.OBJ_MARKS ?? [])])]
   const words = Object.fromEntries(texts(client).map(t => [t, ru[t]]))
-  const text = [...new Set(Object.entries({ ...words, [client.NAME]: '' }).flat().join(''))]
+  const text = [...new Set(Object.entries({ ...words, [client.NAME]: '', ...(langs.he || {}) }).flat().join(''))]
   const letters = JSON.parse(read('kit/letters.json'))
   const facts = {
     marks: Object.fromEntries(used.map(m => [m, kit[m]])),
     letters: Object.fromEntries(text.filter(ch => letters[ch]).map(ch => [ch, letters[ch]])),
-    ru: words,
+    ...langs,
   }
   const app = await build({
     stdin: { contents: read('app/app.js'), resolveDir: join(ROOT, 'app'), loader: 'js' },

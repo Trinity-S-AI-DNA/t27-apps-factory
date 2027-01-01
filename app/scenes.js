@@ -6,11 +6,12 @@ const SPACE = 300
 const INK = '#f8f8f8', DUST = '#b0b0b0'
 
 export function scenes(c, law, facts, lang, W, H, floor) {
-  const say = s => (lang === 'ru' ? (facts.ru[s] ?? s) : s)
+  const say = s => (lang === 'en' ? s : (facts[lang]?.[s] ?? s))
+  const rtl = text => /[\u0590-\u05FF]/.test(text)
   const wide = row => [...row].reduce((sum, ch) => sum + (facts.letters[ch]?.[0] ?? SPACE), 0)
   const row = (text, x, y, size) => {
     let pen = -wide(text) / 2
-    const inside = [...text].map(ch => {
+    const inside = (rtl(text) ? [...text].reverse() : [...text]).map(ch => {
       const g = facts.letters[ch], at = pen
       pen += g?.[0] ?? SPACE
       return g ? `<path transform="translate(${at} 0)" d="${g[1]}"/>` : ''
@@ -47,6 +48,11 @@ export function deck(c) {
   return c.SCREEN_IDS.flatMap((screen, i) => {
     if (c.SCREEN_KINDS[i] === 'story') return c.SLIDE_WORDS.map((word, k) => ({ screen, word, mark: k ? c.SLIDE_MARKS[k] : c.MARK, story: true, first: !k }))
     const one = { screen, word: c.SCREEN_WORDS[i], mark: c.SCREEN_MARKS[i] }
+    if (c.SCREEN_KINDS[i] === 'objects' && c.FILTER_MARKS?.length)
+      return [
+        { ...one, group: 'all' },
+        ...c.FILTER_MARKS.map((mark, k) => ({ screen, group: ['tours', 'events', 'quests', 'estates'][k], word: c.FILTER_LABELS[k + 1], mark })),
+      ]
     if (c.SCREEN_KINDS[i] !== 'board') return [one]
     return [one, ...Array.from({ length: c.FACES }, (_, k) => ({ screen, word: '', face: k + 1 }))]
   })

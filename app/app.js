@@ -688,10 +688,23 @@ function openOnboard() {
 document.addEventListener('click', e => { if (e.target.closest('[data-onboard]')) { e.preventDefault(); openOnboard() } })
 
 document.addEventListener('click', e => {
+  const t = e.target.closest('[data-lang-toggle]')
+  if (t) {
+    const picker = t.closest('.lang-picker'), menu = picker && $('.lang-menu', picker)
+    if (!menu) return
+    const open = menu.hidden
+    menu.hidden = !open
+    t.setAttribute('aria-expanded', String(open))
+    return
+  }
   const b = e.target.closest('[data-lang-set]')
-  if (!b || !b.dataset.langSet) return
-  lang = b.dataset.langSet
-  repaint()
+  if (b && b.dataset.langSet) { lang = b.dataset.langSet; repaint(); if (lang === 'he' && dust) dust.deck(build, at, () => {}).catch(still); return }
+  if (!e.target.closest('.lang-picker')) all('.lang-menu').forEach(m => { m.hidden = true }), all('[data-lang-toggle]').forEach(x => x.setAttribute('aria-expanded', 'false'))
+})
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return
+  all('.lang-menu').forEach(m => { m.hidden = true })
+  all('[data-lang-toggle]').forEach(x => x.setAttribute('aria-expanded', 'false'))
 })
 document.addEventListener('change', e => {
   const s = e.target.closest('select[data-lang-select]')

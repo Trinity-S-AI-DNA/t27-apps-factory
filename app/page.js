@@ -303,7 +303,11 @@ ${aboutBlock}
 
   const langs = ['en', ...Object.keys(facts || {}).filter(k => k !== 'marks' && k !== 'letters')]
   const langNames = { en: 'English', ru: 'Русский', he: 'עברית' }
-  const langControl = `<div class="lang-switch kit-quiet" data-lang-select role="group" aria-label="Language">${langs.map(l => `<button type="button" class="lang-btn" data-lang-set="${esc(l)}" aria-label="${esc(langNames[l] || l)}" title="${esc(langNames[l] || l)}" aria-pressed="${l === lang}"><span class="flag-${esc(l)}" aria-hidden="true"></span></button>`).join('')}</div>`
+  const langLabel = (l) => langNames[l] || l
+  const langControl = `<div class="lang-picker kit-quiet" data-lang-select data-lang="${esc(lang)}" role="group" aria-label="Language">
+  <button type="button" class="lang-trigger" data-lang-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(langLabel(lang))}"><span class="lang-trigger-flag" aria-hidden="true"></span><span class="lang-trigger-name">${esc(langLabel(lang))}</span><span class="lang-caret" aria-hidden="true"></span></button>
+  <div class="lang-menu" role="listbox" hidden>${langs.map(l => `<button type="button" class="lang-opt" role="option" data-lang-set="${esc(l)}" aria-selected="${l === lang}" aria-label="${esc(langLabel(l))}"><span class="flag-${esc(l)}" aria-hidden="true"></span><span>${esc(langLabel(l))}</span></button>`).join('')}</div>
+</div>`
 
   return `<div class="plate" aria-hidden="true"><svg class="nn-dust" viewBox="0 0 100 100"></svg></div>
 <div class="bar" dir="ltr"><b>${esc(c.NAME)}</b>${langControl}</div>
