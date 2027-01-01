@@ -11,16 +11,17 @@ module goodtime {
     pub const NAME : str = "Good Time Agency";
     pub const MARK : str = "party";
 
-    pub const SCREEN_IDS : [3]str = ["home", "catalog", "plan"];
-    pub const SCREEN_KINDS : [3]str = ["story", "objects", "form"];
-    pub const SCREEN_TABS : [3]str = ["Home", "Tours", "Plan"];
-    pub const SCREEN_WORDS : [3]str = ["", "Tours and Events", "The plan"];
-    pub const SCREEN_LINES : [3]str = [
+    pub const SCREEN_IDS : [4]str = ["home", "catalog", "plan", "media"];
+    pub const SCREEN_KINDS : [4]str = ["story", "objects", "form", "media"];
+    pub const SCREEN_TABS : [4]str = ["Home", "Tours", "Plan", "Media"];
+    pub const SCREEN_WORDS : [4]str = ["", "Tours and Events", "The plan", "Media"];
+    pub const SCREEN_LINES : [4]str = [
         "",
         "10 island tours, private events and quests on Koh Phangan.",
-        "The date, the place and the guests: the rest is ours."
+        "The date, the place and the guests: the rest is ours.",
+        "Media"
     ];
-    pub const SCREEN_MARKS : [3]str = ["house", "palmtree", "send"];
+    pub const SCREEN_MARKS : [4]str = ["house", "palmtree", "send", "sparkles"];
 
     pub const SLIDE_WORDS : [4]str = ["Good time", "Island tours", "Events", "Quests"];
     pub const SLIDE_LINES : [4]str = [
