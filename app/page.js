@@ -309,9 +309,9 @@ ${aboutBlock}
   const langLabel = (l) => langNames[l] || l
   // Good Time Agency emblem: a star held in an orbit, with its satellite — the good-time spark.
   const logo = c.ID === 'goodtime' ? `<svg class="gt-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/><path d="M16 7.4c.85 4.8 3.4 7.35 8.2 8.2-4.8.85-7.35 3.4-8.2 8.2-.85-4.8-3.4-7.35-8.2-8.2 4.8-.85 7.35-3.4 8.2-8.2Z" fill="currentColor"/><circle cx="24.9" cy="7.1" r="1.8" fill="currentColor"/></svg>` : ''
-  const langControl = `<div class="lang-picker kit-quiet" data-lang-select data-lang="${esc(lang)}" role="group" aria-label="Language">
-  <button type="button" class="lang-trigger" data-lang-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(langLabel(lang))}"><span class="lang-trigger-flag" aria-hidden="true"></span><span class="lang-trigger-name">${esc(langLabel(lang))}</span><span class="lang-caret" aria-hidden="true"></span></button>
-  <div class="lang-menu" role="listbox" hidden>${langs.map(l => `<button type="button" class="lang-opt" role="option" data-lang-set="${esc(l)}" aria-selected="${l === lang}" aria-label="${esc(langLabel(l))}"><span class="flag-${esc(l)}" aria-hidden="true"></span><span>${esc(langLabel(l))}</span></button>`).join('')}</div>
+  const langControl = `<div class="lang-picker" data-lang-select data-lang="${esc(lang)}" role="group" aria-label="Language">
+  <button type="button" class="lang-trigger" data-lang-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(langLabel(lang))}"><span class="lang-trigger-flag" aria-hidden="true"></span></button>
+  <div class="lang-menu" role="listbox" hidden>${langs.map(l => `<button type="button" class="lang-opt" role="option" data-lang-set="${esc(l)}" aria-selected="${l === lang}" aria-label="${esc(langLabel(l))}"><span class="flag-${esc(l)}" aria-hidden="true"></span></button>`).join('')}</div>
 </div>`
 
   return `<div class="plate" aria-hidden="true"><svg class="nn-dust" viewBox="0 0 100 100"></svg></div>
