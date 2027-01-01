@@ -18,7 +18,10 @@ body:not([data-screen='home']) .screen:not(.screen--story) { padding-top: calc(4
 
 /* ---- top bar ---- */
 .bar { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px; background: rgba(0, 0, 0, .74); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--kit-hair); }
-.bar b { font: 600 12px var(--kit-mono); letter-spacing: .16em; text-transform: uppercase; }
+.bar .brand { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.bar .gt-logo { flex: none; width: 26px; height: 26px; color: var(--kit-metal); }
+.bar b { font: 600 12px var(--kit-mono); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 339px) { .bar .lang-picker .lang-trigger-name { display: none; } }
 .bar .kit-quiet { min-height: 36px; padding: 0 14px; font-size: 14px; background: transparent; }
 
 /* ---- bottom tabs ---- */
@@ -171,7 +174,13 @@ form { gap: 20px; }
 .is-still .screen { animation: none; }
 
 /* ---- while the field starts: no word is shown until the dust or the plain text is ready ---- */
-html.is-booting body > :not(.plate) { visibility: hidden; }
+/* T27 UI Kit Boot / Logo loader (uikit story logo-loader, scripts/boot-shell.ts): matte black cosmos + 27-petal mark only. */
+#boot { display: none; position: fixed; inset: 0; z-index: 100; place-items: center; background: #000; }
+html.is-booting #boot { display: grid; }
+#boot .boot-mark { width: min(22vw, 88px); height: auto; color: var(--kit-metal); opacity: .72; animation: bootPulse 1.6s ease-in-out infinite; }
+@keyframes bootPulse { 0%, 100% { opacity: .55; } 50% { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) { #boot .boot-mark { animation: none; opacity: .78; } }
+html.is-booting body > :not(.plate):not(#boot) { visibility: hidden; }
 html.is-booting body.is-still .plate { display: block; }
 
 /* ---- no particles: every word stands as plain text ---- */

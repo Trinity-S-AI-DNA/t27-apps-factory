@@ -8,7 +8,7 @@ import { performance } from 'node:perf_hooks'
 import { build } from 'esbuild'
 import { check, texts } from './check.mjs'
 import { compile, load, ROOT, testSpec } from './spec.mjs'
-import { page } from '../app/page.js'
+import { bootShell, page } from '../app/page.js'
 
 const read = path => readFileSync(join(ROOT, path), 'utf8')
 const safe = text => text.replace(/<\/(script|style)/gi, '<\\/$1')
@@ -63,7 +63,7 @@ export async function make(dir, id, out = join(ROOT, 'dist')) {
   })
   const html = `<!doctype html>
 <!-- Made by t27-apps-factory from ${id}.t27: do not edit, change the spec. -->
-<html lang="en">
+<html lang="en" class="is-booting">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -73,6 +73,7 @@ export async function make(dir, id, out = join(ROOT, 'dist')) {
 ${safe(read('app/app.css')).replace('OUTFIT', `data:font/woff2;base64,${readFileSync(join(ROOT, 'kit/Outfit-wght.woff2')).toString('base64')}`)}</style>
 </head>
 <body class="is-still">
+${bootShell()}
 ${page(client, law, facts, 'en')}
 <script>window.T27_APP=${safe(JSON.stringify(facts))}</script>
 <script>${safe(read('kit/dust.js'))}</script>
