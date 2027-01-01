@@ -6,7 +6,7 @@ const SPACE = 300
 const INK = '#f8f8f8', DUST = '#b0b0b0'
 
 export function scenes(c, law, facts, lang, W, H, floor) {
-  const say = s => (lang === 'en' ? s : (facts[lang]?.[s] ?? s))
+  const say = s => (lang === 'en' ? s : (facts[lang]?.[s] ?? facts.en?.[s] ?? s))
   const rtl = text => /[\u0590-\u05FF]/.test(text)
   const wide = row => [...row].reduce((sum, ch) => sum + (facts.letters[ch]?.[0] ?? SPACE), 0)
   const row = (text, x, y, size) => {

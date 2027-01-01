@@ -189,17 +189,33 @@ function paint() {
   const old = $('.plate')
   const box = document.createElement('div')
   box.innerHTML = page(c, law, facts, lang, cms, { mediaSelected })
-  if (old) $('.plate', box).replaceWith(old)
-  document.body.prepend(...box.children)
+  if (old) {
+    // keep the live particle plate (WebGL canvas + SVG) in the DOM: language changes must never detach it
+    const fresh = $('.plate', box)
+    if (fresh) fresh.remove()
+    old.after(...box.children)
+  } else document.body.prepend(...box.children)
   document.documentElement.lang = lang
   document.documentElement.dir = lang === "he" ? "rtl" : "ltr"
+}
+// hard link: every repaint/language switch rebakes the dust deck for the new language on the same mounted field
+let dustSync = 0
+function syncDust() {
+  if (!dust) return
+  const mine = ++dustSync
+  dust.deck(build, at, () => {}).catch(e => {
+    if (mine !== dustSync) return
+    console.error('[app] particles deck', e)
+    // a failed rebake must not kill the already mounted dust field
+    if (!document.querySelector('.t27-dust-board')) still(e)
+  })
 }
 function repaint() {
   all('body > .bar, body > main, body > .tabs, body > .lightbox, body > .share-modal').forEach(e => e.remove())
   paint(); remeasure(); show(now, false, activeFilter !== 'all' ? activeFilter : null); fill(); board()
   bindMedia()
   bindDeepLink()
-  if (dust) dust.deck(build, at, () => {}).catch(still)
+  syncDust()
 }
 
 const track = () => $('.track')
@@ -231,7 +247,7 @@ async function fly(slide) {
     hand = [hand[Math.round(at)], ...group(opens)]
     at = Math.max(0, hand.lastIndexOf(slide))
     landing = Infinity
-    if (dust) try { await dust.deck(build, at, () => {}) } catch (e) { still(e) }
+    if (dust) try { await dust.deck(build, at, () => {}) } catch (e) { console.error('[app] particles deck', e) }
     if (mine !== trip) return
   }
   const from = at, to = seat(slide), began = performance.now()
@@ -267,7 +283,7 @@ function show(id, moves = true, filter = null) {
   } catch {}
   for (const s of all('.screen')) s.hidden = s.id !== id
   document.body.dataset.screen = id
-  if (!hand.some(i => slides[i].screen === id)) { hand = group(id); at = Math.max(0, hand.lastIndexOf(slideFor(id, filter))); if (dust) dust.deck(build, at, () => {}).catch(still) }
+  if (!hand.some(i => slides[i].screen === id)) { hand = group(id); at = Math.max(0, hand.lastIndexOf(slideFor(id, filter))); syncDust() }
   remeasure()
   const _tb = all('.tabs [data-go]'); const _m = _tb.filter(b => b.dataset.go === id); const _p = _m.find(b => filter && b.dataset.filter === filter) ?? _m.find(b => b.dataset.filter === 'tours') ?? _m[0]; for (const b of _tb) b === _p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
   if (moves) { scrollTo(0, 0); void fly(slideFor(id, filter)) }
@@ -698,7 +714,7 @@ document.addEventListener('click', e => {
     return
   }
   const b = e.target.closest('[data-lang-set]')
-  if (b && b.dataset.langSet) { lang = b.dataset.langSet; repaint(); if (lang === 'he' && dust) dust.deck(build, at, () => {}).catch(still); return }
+  if (b && b.dataset.langSet) { lang = b.dataset.langSet; repaint(); return }
   if (!e.target.closest('.lang-picker')) all('.lang-menu').forEach(m => { m.hidden = true }), all('[data-lang-toggle]').forEach(x => x.setAttribute('aria-expanded', 'false'))
 })
 document.addEventListener('keydown', e => {
