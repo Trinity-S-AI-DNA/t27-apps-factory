@@ -11,11 +11,18 @@ const all = (q, from = document) => [...from.querySelectorAll(q)]
 const app = window.Telegram?.WebApp
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const asked = new URLSearchParams(location.search).get('lang')
-let lang = /^(ru|uk|be|kk)/.test(asked ?? app?.initDataUnsafe?.user?.language_code ?? navigator.language) ? 'ru' : 'en'
-let now = c.SCREEN_IDS[0], dust = null, at = 0, flight = 0, answers = {}, tried = false
+const _availLangs = () => ['en', ...Object.keys(window.T27_APP || {}).filter(k => k !== 'marks' && k !== 'letters')]
+const _pickLang = (code) => { const c = String(code || '').toLowerCase().slice(0,2); const a = _availLangs(); return a.includes(c) ? c : (c === 'he' && a.includes('he') ? 'he' : (c === 'ru' && a.includes('ru') ? 'ru' : 'en')) }
+let lang = _pickLang(asked ?? app?.initDataUnsafe?.user?.language_code ?? navigator.language)
+let now = c.SCREEN_IDS[0], dust = null, at = 0, flight = 0, answers = {}, tried = false, activeFilter = 'all'
 let game = { plan: c.GOAL, waiting: true, sixes: 0, began: 0, throws: 0, roll: 0, told: '' }
-const say = s => (lang === 'ru' ? (facts.ru[s] ?? s) : s)
+const say = s => (lang === 'en' ? s : ((facts[lang] && facts[lang][s]) ?? s))
 const first = id => slides.findIndex(s => s.screen === id)
+const slideFor = (id, filter) => {
+  const f = filter || 'all'
+  const i = slides.findIndex(s => s.screen === id && (s.group ?? 'all') === f)
+  return i >= 0 ? i : first(id)
+}
 
 // ---- CMS media runtime state ----
 let cms = null
@@ -35,10 +42,10 @@ let returnScreen = null
 function selectMedia(kind, id) {
   if (kind && now !== 'media') returnScreen = now
   mediaSelected = kind ? { kind, id } : null
-  if (!kind) { try { const p = new URLSearchParams(location.search); ['event', 'quest', 'tour', 'partner', 'about'].forEach(k => p.delete(k)); history.replaceState(null, '', '?' + p.toString()) } catch {} }
+  if (!kind) { try { const p = new URLSearchParams(location.search); ['event', 'quest', 'tour', 'partner', 'estate', 'about'].forEach(k => p.delete(k)); history.replaceState(null, '', '?' + p.toString()) } catch {} }
   repaint()
   if (kind) show('media', true)
-  else show(returnScreen || 'catalog', true)
+  else show(returnScreen || 'catalog', true, activeFilter !== 'all' ? activeFilter : null)
 }
 function findItem(kind, id) {
   if (!cms) return null
@@ -46,6 +53,7 @@ function findItem(kind, id) {
   if (kind === 'quest') return (cms.quests || []).find(q => q.id === id)
   if (kind === 'tour') return (cms.tours || []).find(t => t.id === id)
   if (kind === 'partner') return (cms.partners || []).find(p => p.id === id)
+  if (kind === 'estate') return (cms.estates || []).find(e => e.id === id)
   return null
 }
 
@@ -65,7 +73,7 @@ function shareText(kind, id) {
   return `${d.title}${desc ? '\n' + desc.slice(0, 180) : ''}\n${shareUrl(kind, id)}`
 }
 function setShareHint(key) {
-  const h = $('.share-hint'); if (h) h.textContent = OWN[lang][key] || OWN[lang].hintTg
+  const h = $('.share-hint'); if (h) h.textContent = (OWN[lang] || OWN.en)[key] || (OWN[lang] || OWN.en).hintTg
 }
 function openShare(kind, id) {
   shareItem = { kind, id }
@@ -133,7 +141,7 @@ async function savePoster() {
   const sh = x.createLinearGradient(0, topH * 0.45, 0, topH); sh.addColorStop(0, 'rgba(5,5,7,0)'); sh.addColorStop(1, 'rgba(5,5,7,1)')
   x.fillStyle = sh; x.fillRect(0, topH * 0.45, W, topH * 0.55)
   x.fillStyle = '#b0b0b0'; x.font = '600 28px Outfit, Arial, sans-serif'
-  x.fillText('GOOD TIME AGENCY', 64, topH + 30)
+  x.fillText(c.NAME, 64, topH + 30)
   x.fillStyle = '#f8f8f8'; x.font = '700 72px Outfit, Arial, sans-serif'
   let y = wrapLines(x, d.title, 64, topH + 120, W - 128, 82, 2)
   x.fillStyle = '#d0d0d0'; x.font = '400 36px Outfit, Arial, sans-serif'
@@ -144,9 +152,9 @@ async function savePoster() {
   x.fillText(shareUrl(shareItem.kind, shareItem.id).replace(/^https?:\/\//, ''), 64, H - 64)
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'))
   if (!blob) return false
-  const file = new File([blob], 'goodtime-poster.png', { type: 'image/png' })
+  const file = new File([blob], c.ID + '-poster.png', { type: 'image/png' })
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: d.title }) ; return true } catch {} }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'goodtime-poster.png'
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = c.ID + '-poster.png'
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
   return true
 }
@@ -186,7 +194,7 @@ function paint() {
 }
 function repaint() {
   all('body > .bar, body > main, body > .tabs, body > .lightbox, body > .share-modal').forEach(e => e.remove())
-  paint(); remeasure(); show(now, false); fill(); board()
+  paint(); remeasure(); show(now, false, activeFilter !== 'all' ? activeFilter : null); fill(); board()
   bindMedia()
   bindDeepLink()
   if (dust) dust.deck(build, at, () => {}).catch(still)
@@ -219,9 +227,9 @@ async function fly(slide) {
   const mine = ++trip, opens = slides[slide].screen
   if (!hand.slice(-1).some(i => slides[i].screen === opens)) {
     hand = [hand[Math.round(at)], ...group(opens)]
-    at = 0
+    at = Math.max(0, hand.lastIndexOf(slide))
     landing = Infinity
-    if (dust) try { await dust.deck(build, 0, () => {}) } catch (e) { still(e) }
+    if (dust) try { await dust.deck(build, at, () => {}) } catch (e) { still(e) }
     if (mine !== trip) return
   }
   const from = at, to = seat(slide), began = performance.now()
@@ -257,20 +265,29 @@ function show(id, moves = true, filter = null) {
   } catch {}
   for (const s of all('.screen')) s.hidden = s.id !== id
   document.body.dataset.screen = id
+  if (!hand.some(i => slides[i].screen === id)) { hand = group(id); at = Math.max(0, hand.lastIndexOf(slideFor(id, filter))); if (dust) dust.deck(build, at, () => {}).catch(still) }
   remeasure()
   const _tb = all('.tabs [data-go]'); const _m = _tb.filter(b => b.dataset.go === id); const _p = _m.find(b => filter && b.dataset.filter === filter) ?? _m.find(b => b.dataset.filter === 'tours') ?? _m[0]; for (const b of _tb) b === _p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
-  if (moves) { scrollTo(0, 0); void fly(first(id)) }
+  if (moves) { scrollTo(0, 0); void fly(slideFor(id, filter)) }
   if (filter) filterVisual(filter)
   scroll()
 }
 // ---- Filtering + URL ----
 function filterVisual(name) {
   const f = name || 'all'
+  activeFilter = f
   document.querySelectorAll('.objects li').forEach(li => { li.style.display = (f === 'all' || li.dataset.group === f) ? '' : 'none' })
   document.querySelectorAll('.filters [data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)))
+  const scr = $('.screen:not([hidden])')
+  const lead = scr && $('.filters', scr) ? $('.head .lead', scr) : null
+  if (lead && c.FILTER_LINES?.length) {
+    const k = ['tours', 'events', 'quests', 'estates'].indexOf(f)
+    lead.textContent = say(k >= 0 ? c.FILTER_LINES[k] : c.SCREEN_LINES[1])
+  }
 }
 function applyFilter(name) {
   filterVisual(name)
+  if (now !== c.SCREEN_IDS[0]) void fly(slideFor(now, name && name !== 'all' ? name : null))
   try {
     const p = new URLSearchParams(location.search)
     p.set('screen', now)
@@ -290,7 +307,15 @@ addEventListener('popstate', e => {
   const screen = p.get('screen')
   if (screen && c.SCREEN_IDS.includes(screen) && screen !== now) show(screen, false)
 })
-const build = () => { const all = scenes(c, law, facts, lang, innerWidth, innerHeight, floor()); return hand.map(i => all[i]) }
+const build = () => {
+  // an open card uses its own title as the dust title of the detail view
+  let spec = c
+  if (mediaSelected) {
+    const k = c.SCREEN_IDS.indexOf('media'), it = findItem(mediaSelected.kind, mediaSelected.id)
+    if (k >= 0 && it && it.title) { const w = [...c.SCREEN_WORDS]; w[k] = it.title; spec = { ...c, SCREEN_WORDS: w } }
+  }
+  const all = scenes(spec, law, facts, lang, innerWidth, innerHeight, floor()); return hand.map(i => all[i])
+}
 function floor() {
   const s = $('.slides'), hidden = $(`#${c.SCREEN_IDS[0]}`).hidden
   if (hidden) $(`#${c.SCREEN_IDS[0]}`).hidden = false
@@ -298,7 +323,12 @@ function floor() {
   if (hidden) $(`#${c.SCREEN_IDS[0]}`).hidden = true
   return y
 }
-function still(e) { if (e) console.error('[app] particles', e); dust = null; document.body.classList.add('is-still') }
+function still(e) {
+  if (e) console.error('[app] particles', e)
+  dust = null
+  document.body.classList.add('is-still')
+  document.documentElement.classList.remove('is-booting')
+}
 async function particles() {
   if (calm || !document.createElement('canvas').getContext('webgl2')) return still()
   document.body.classList.remove('is-still')
@@ -307,8 +337,13 @@ async function particles() {
     if (!window.T27Dust) return still()
     await window.T27Dust.mount($('.plate'))
     dust = window.T27Dust
+    if (now !== c.SCREEN_IDS[0]) { const s = hand.lastIndexOf(slideFor(now, activeFilter)); if (s >= 0) at = s }
     await dust.deck(build, at, scroll)
     document.body.dataset.dust = 'on'
+    // show the page only after the field has painted its first frame: no plain-text flash
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    document.body.classList.remove('is-still')
+    document.documentElement.classList.remove('is-booting')
   } catch (e) { still(e) }
 }
 // ---- The form -----------------------------------------------------------------------------------------
@@ -348,7 +383,7 @@ function fill() {
 }
 function answered(id) {
   const k = index(id), v = answers[id]
-  if (c.FIELD_KINDS[k] === 'object') { const n = c.OBJ_NAMES[c.OBJ_IDS.indexOf(v)]; if (!n) { const it = cms && [...(cms.events || []), ...(cms.quests || []), ...(cms.tours || [])].find(x => x.id === v); return (it && it.title) || v } return say(c.OBJ_OPENS ? n : n) }
+  if (c.FIELD_KINDS[k] === 'object') { const n = c.OBJ_NAMES[c.OBJ_IDS.indexOf(v)]; if (!n) { const it = cms && [...(cms.events || []), ...(cms.quests || []), ...(cms.tours || []), ...(cms.estates || [])].find(x => x.id === v); return (it && it.title) || v } return say(c.OBJ_OPENS ? n : n) }
   if (c.FIELD_KINDS[k] === 'date') return new Date(`${v}T00:00`).toLocaleDateString(lang)
   return c.FIELD_KINDS[k] === 'choice' ? say(v) : v
 }
@@ -364,7 +399,7 @@ async function send(e) {
   const body = request(), to = window.T27_RECEIVER
   let yes = false
   if (to) try { yes = (await to({ app: c.ID, ...body })) === true } catch (err) { console.error('[app] receiver', err) }
-  const own = OWN[lang], sent = law.saysSent(!!to, yes), done = $('.done')
+  const own = (OWN[lang] || OWN.en), sent = law.saysSent(!!to, yes), done = $('.done')
   done.innerHTML = `<h2>${sent ? own.sent : own.kept}</h2><dl>${Object.keys(body).map(id => `<dt>${esc(say(c.FIELD_ASKS[index(id)]))}</dt><dd>${esc(answered(id))}</dd>`).join('')}</dl>${sent ? '' : `<p class="note">${to ? own.refused : own.nobody}</p>`}<button type="button" class="kit-quiet wide" data-edit>${own.edit}</button>`
   done.hidden = false; $('form').hidden = true
   scrollTo(0, 0); done.focus({ preventScroll: true })
@@ -373,7 +408,7 @@ async function send(e) {
 function board() {
   if (!$('.board')) return
   for (const s of all('[data-square]')) s.classList.toggle('is-here', !game.waiting || game.throws ? +s.dataset.square === game.plan : false)
-  const own = OWN[lang], over = game.waiting && game.won
+  const own = (OWN[lang] || OWN.en), over = game.waiting && game.won
   const place = game.waiting && !game.won ? own.door : `${own.square} ${game.plan}. ${say(c.PLAN_NAMES[game.plan - 1])}`
   $('.told').innerHTML = `<b>${esc(place)}</b>${game.roll ? `<span>${own.threw} ${game.roll}${game.told ? `. ${own[game.told]}` : ''}</span>` : ''}`
   $('[data-roll]').textContent = say(over ? c.AGAIN : c.ROLL)
@@ -402,10 +437,10 @@ function galleryList() {
   return out
 }
 function bindMedia() {
-  document.querySelectorAll('.home-card[data-quest], .feature-card[data-event], .feature-card[data-quest], .feature-card[data-tour], .home-event[data-event], .home-partner[data-partner], .media-card[data-event], .media-card[data-quest], .media-card[data-tour], .media-card[data-partner]').forEach(el => {
+  document.querySelectorAll('.home-card[data-quest], .feature-card[data-event], .feature-card[data-quest], .feature-card[data-tour], .feature-card[data-estate], .home-event[data-event], .home-partner[data-partner], .media-card[data-event], .media-card[data-quest], .media-card[data-tour], .media-card[data-partner], .media-card[data-estate]').forEach(el => {
     el.onclick = e => {
       if (e.target.closest('button, a')) return
-      const kind = Object.keys(el.dataset).find(k => k === 'event' || k === 'quest' || k === 'tour' || k === 'partner')
+      const kind = Object.keys(el.dataset).find(k => k === 'event' || k === 'quest' || k === 'tour' || k === 'partner' || k === 'estate')
       if (kind) selectMedia(kind, el.dataset[kind])
     }
   })
@@ -444,7 +479,7 @@ function bindMedia() {
 function bindDeepLink() {
   if (mediaSelected) return
   const p = new URLSearchParams(location.search)
-  for (const kind of ['event', 'quest', 'tour', 'partner']) {
+  for (const kind of ['event', 'quest', 'tour', 'partner', 'estate']) {
     if (p.has(kind)) { selectMedia(kind, p.get(kind)); return }
   }
   if (p.has('about') && cms && cms.about) { selectMedia('about', 'about'); return }
@@ -460,11 +495,10 @@ document.addEventListener('click', e => {
   if (b.dataset.filter) return applyFilter(b.dataset.filter)
   if (b.dataset.pick) { answers[c.OBJ_FIELD] = b.dataset.pick; back(); fill(); return show(c.OBJ_OPENS) }
   if (b.dataset.field) { answers[b.dataset.field] = answers[b.dataset.field] === b.dataset.value ? '' : b.dataset.value; return fill() }
-  if ('lang' in b.dataset) { lang = lang === 'ru' ? 'en' : 'ru'; return repaint() }
   if ('roll' in b.dataset) return roll()
   if ('edit' in b.dataset) return back()
   if (b.classList.contains('media-book')) {
-    const kind = ['event', 'quest', 'tour', 'partner'].find(k => b.dataset[k])
+    const kind = ['event', 'quest', 'tour', 'partner', 'estate'].find(k => b.dataset[k])
     if (kind) { answers[c.OBJ_FIELD] = b.dataset[kind]; back(); fill(); return show(c.OBJ_OPENS) }
   }
   if (b.dataset.lbNav) { lbStep(+b.dataset.lbNav); return }
@@ -472,6 +506,7 @@ document.addEventListener('click', e => {
   if (b.dataset.quest) return selectMedia('quest', b.dataset.quest)
   if (b.dataset.tour) return selectMedia('tour', b.dataset.tour)
   if (b.dataset.partner) return selectMedia('partner', b.dataset.partner)
+  if (b.dataset.estate) return selectMedia('estate', b.dataset.estate)
   if ('mediaBack' in b.dataset) return selectMedia(null)
   if (b.dataset.mediaCloseLb) return closeLB()
   if (b.dataset.share) { const [kind, id] = b.dataset.share.split(':'); openShare(kind, id); return }
@@ -491,11 +526,11 @@ try { app?.ready?.(); app?.expand?.() } catch { /* an old client knows fewer cal
 
 // ---- CMS admin (open: ?admin=1) --------------------------------------------------------
 let adminData = null, adminSec = 'events', adminAt = -1
-const ADMIN_SECTIONS = [['events', 'Мероприятия'], ['quests', 'Квесты'], ['tours', 'Туры'], ['partners', 'Партнёры'], ['about', 'Об агентстве']]
+const ADMIN_SECTIONS = [['events', 'Мероприятия'], ['quests', 'Квесты'], ['tours', 'Туры'], ['estates', 'Виллы'], ['partners', 'Партнёры'], ['about', 'Об агентстве']]
 const ADMIN_GENERIC = [['items', 'Карточки'], ['about', 'О приложении']]
-function adminIsMedia() { const d = adminData || {}; return ['events', 'quests', 'tours', 'partners'].some(k => Array.isArray(d[k]) && d[k].length) || !!(d.about && (d.about.title || d.about.text)) }
+function adminIsMedia() { const d = adminData || {};   return ['events', 'quests', 'tours', 'estates', 'partners'].some(k => Array.isArray(d[k]) && d[k].length) || !!(d.about && (d.about.title || d.about.text)) }
 function adminSections() { return adminIsMedia() ? ADMIN_SECTIONS : ADMIN_GENERIC }
-function adminBot() { return (cms && cms.admin_bot) || window.T27_ADMIN_BOT || 'GoodTimeAgency_bot' }
+function adminBot() { return (cms && cms.admin_bot) || window.T27_ADMIN_BOT || '' }
 function adminList() { return adminSec === 'about' ? [{ id: 'about', ...adminData.about }] : (adminData[adminSec] || []) }
 function adminSaveData(i, patch) { if (adminSec === 'about') adminData.about = { ...adminData.about, ...patch }; else if (adminAt >= 0) Object.assign(adminData[adminSec][adminAt], patch); if (i != null && adminSec === 'about') {} }
 function openAdmin() {
@@ -508,7 +543,7 @@ function openAdmin() {
   fetch('/builder-api/admin/me', { credentials: 'same-origin' }).then(r => r.json()).then(j => {
     if (j && j.ok) { adminAt = adminList().length ? 0 : -1; return renderAdmin() }
     const initData = window.Telegram?.WebApp?.initData || ''
-    if (!initData) return renderAdminGate(`Вход в админку только через Telegram. Откройте приложение из бота @${adminBot()}.`)
+    if (!initData) return renderAdminGate(adminBot() ? `Вход в админку только через Telegram. Откройте приложение из бота @${adminBot()}.` : 'Вход в админку только через Telegram. Откройте приложение из бота этого клиента.')
     return fetch('/builder-api/admin/tg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ initData, app: c.ID }) })
       .then(r => r.json().catch(() => ({})))
       .then(t => {
@@ -519,7 +554,9 @@ function openAdmin() {
 }
 function renderAdminGate(msg) {
   const box = $('#admin'); if (!box) return
-  box.innerHTML = `<div class="ad-card"><div class="ad-login"><b>${esc(c.NAME)} · Админка</b><p>${esc(msg || 'Вход только через Telegram.')}</p><a class="kit-primary ad-tg-btn" href="https://t.me/${esc(adminBot())}" target="_blank" rel="noopener">Открыть бота в Telegram</a><button type="button" class="kit-quiet" data-ad-close>Закрыть</button></div></div>`
+  const bot = adminBot()
+  const link = bot ? `<a class="kit-primary ad-tg-btn" href="https://t.me/${esc(bot)}" target="_blank" rel="noopener">Открыть бота в Telegram</a>` : ''
+  box.innerHTML = `<div class="ad-card"><div class="ad-login"><b>${esc(c.NAME)} · Админка</b><p>${esc(msg || 'Вход только через Telegram.')}</p>${link}<button type="button" class="kit-quiet" data-ad-close>Закрыть</button></div></div>`
   box.onclick = e => { const b = e.target.closest('button'); if (b && 'adClose' in b.dataset) closeAdmin(false) }
   box.onchange = null
 }
@@ -561,6 +598,7 @@ function renderAdmin() {
   } else if (item) {
     if (adminSec === 'items') form = `${f('title', 'Название')}${f('description', 'Описание', 'textarea')}${mediaBlock('cover', 'Обложка')}${mediaBlock('gallery', 'Фото галереи')}`
     else if (adminSec === 'partners') form = `${f('title', 'Название')}${f('description', 'Короткое описание', 'textarea')}${mediaBlock('cover', 'Обложка')}${f('link', 'Ссылка (https://… или https://t.me/…)')}${f('button', 'Текст кнопки')}`
+    else if (adminSec === 'estates') form = `${f('title', 'Название')}${f('price', 'Цена (от $220 000)')}${f('specs', 'Коротко (13 вилл · 1–2 спальни · бассейн 90 м²)')}${f('status', 'Статус (3 виллы в продаже)')}${f('description', 'Описание', 'textarea')}${mediaBlock('cover', 'Главное фото (обложка)')}${mediaBlock('gallery', 'Фото галереи')}${f('link', 'Ссылка на презентацию (https://…)')}${f('button', 'Текст кнопки презентации')}`
     else form = `${f('title', 'Название')}${adminSec === 'events' ? f('date', 'Дата (2027-01-10)', 'input', 'type="date"') + f('conditions', 'Условия') + f('is_secret', 'Секретное событие', 'check') : ''}${f('description', 'Описание (программа)', 'textarea')}${mediaBlock('cover', 'Главное фото (обложка)')}${mediaBlock('gallery', 'Фото галереи (★ — обложка, ↑↓ — порядок, ✕ — удалить)')}${mediaBlock('video', 'Видео')}`
   }
   box.innerHTML = `<div class="ad-card"><header class="ad-head"><b>${esc(c.NAME)} · Админка</b><div class="ad-tabs">${adminSections().map(([k, l]) => `<button type="button" class="kit-chip ${k === adminSec ? 'active' : ''}" data-ad-sec="${k}">${l}</button>`).join('')}</div><span class="ad-status" id="adStatus"></span><button type="button" class="kit-primary" data-ad-save>Сохранить</button><button type="button" class="kit-quiet" data-ad-logout>Выйти</button><button type="button" class="kit-quiet" data-ad-close>Закрыть</button></header>
@@ -594,7 +632,7 @@ function bindAdmin() {
     if ('adClose' in d) return closeAdmin(false)
     if (d.adSec) { readAdminForm(); adminSec = d.adSec; adminAt = adminSec === 'about' ? 0 : (adminList().length ? 0 : -1); return renderAdmin() }
     if (d.adPick) { readAdminForm(); adminAt = +d.adPick; return renderAdmin() }
-    if ('adAdd' in d) { readAdminForm(); const L = adminData[adminSec] || (adminData[adminSec] = []); const blank = adminSec === 'items' ? { id: '', title: 'Новая карточка', description: '', cover: '', gallery: [], video: '' } : adminSec === 'partners' ? { id: '', title: 'Новый партнёр', description: '', cover: '', link: '', button: 'Связаться' } : adminSec === 'events' ? { id: '', title: 'Новое событие', date: new Date().toISOString().slice(0, 10), conditions: '', description: '', cover: '', gallery: [], video: '', is_secret: false } : { id: '', title: adminSec === 'quests' ? 'Новый квест' : 'Новый тур', description: '', cover: '', gallery: [], video: '' }; L.push(blank); adminAt = L.length - 1; return renderAdmin() }
+    if ('adAdd' in d) { readAdminForm(); const L = adminData[adminSec] || (adminData[adminSec] = []); const blank = adminSec === 'items' ? { id: '', title: 'Новая карточка', description: '', cover: '', gallery: [], video: '' } : adminSec === 'partners' ? { id: '', title: 'Новый партнёр', description: '', cover: '', link: '', button: 'Связаться' } : adminSec === 'events' ? { id: '', title: 'Новое событие', date: new Date().toISOString().slice(0, 10), conditions: '', description: '', cover: '', gallery: [], video: '', is_secret: false } : adminSec === 'estates' ? { id: '', title: 'Новый объект', price: '', specs: '', status: '', description: '', cover: '', gallery: [], video: '', link: '', button: '' } : { id: '', title: adminSec === 'quests' ? 'Новый квест' : 'Новый тур', description: '', cover: '', gallery: [], video: '' }; L.push(blank); adminAt = L.length - 1; return renderAdmin() }
     if ('adRemove' in d) { if (!confirm('Удалить этот элемент?')) return; adminData[adminSec].splice(adminAt, 1); adminAt = Math.min(adminAt, adminList().length - 1); return renderAdmin() }
     if ('adUpItem' in d) { readAdminForm(); if (adminAt > 0) { const L = adminData[adminSec]; [L[adminAt - 1], L[adminAt]] = [L[adminAt], L[adminAt - 1]]; adminAt--; renderAdmin() } return }
     if ('adDownItem' in d) { readAdminForm(); const L = adminData[adminSec]; if (adminAt < L.length - 1) { [L[adminAt + 1], L[adminAt]] = [L[adminAt], L[adminAt + 1]]; adminAt++; renderAdmin() } return }
@@ -617,10 +655,48 @@ function bindAdmin() {
   }
 }
 
+// ---- onboarding (welcome) overlay ----------------------------------------------
+function openOnboard() {
+  if ($('.onboard-modal')) return
+  const modal = document.createElement('div')
+  modal.className = 'onboard-modal'
+  const steps = c.SLIDE_WORDS.map((w, k) => ({ title: say(w), text: say(c.SLIDE_LINES[k] ?? '') }))
+  let at = 0
+  const render = () => {
+    const s = steps[at]
+    modal.innerHTML = `<div class="onboard-card">
+      <button type="button" class="onboard-close" data-onboard-close aria-label="close">✕</button>
+      <p class="onboard-step">${at + 1} / ${steps.length}</p>
+      <h2>${esc(s.title)}</h2>
+      <p class="onboard-text">${esc(s.text)}</p>
+      <div class="onboard-actions">
+        ${at > 0 ? `<button type="button" class="kit-quiet" data-onboard-prev>${lang === 'ru' ? 'Назад' : 'Back'}</button>` : ''}
+        ${at < steps.length - 1 ? `<button type="button" class="kit-primary" data-onboard-next>${lang === 'ru' ? 'Далее' : 'Next'}</button>` : `<button type="button" class="kit-primary" data-onboard-close>${lang === 'ru' ? 'Готово' : 'Done'}</button>`}
+      </div>
+    </div>`
+  }
+  render()
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.closest('[data-onboard-close]')) { modal.remove(); return }
+    if (e.target.closest('[data-onboard-next]')) { at = Math.min(steps.length - 1, at + 1); render() }
+    if (e.target.closest('[data-onboard-prev]')) { at = Math.max(0, at - 1); render() }
+  })
+  document.body.appendChild(modal)
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-onboard]')) { e.preventDefault(); openOnboard() } })
+
+document.addEventListener('change', e => {
+  const s = e.target.closest('[data-lang-select]')
+  if (!s) return
+  lang = s.value
+  repaint()
+})
+
 // bootstrap: load CMS then paint
 const initialFilter = new URLSearchParams(location.search).get('filter')
+if (initialFilter && initialFilter !== 'all') activeFilter = initialFilter
 const r0 = initRouter()
-if (r0) show(r0, false)
+if (r0) show(r0, false, activeFilter !== 'all' ? activeFilter : null)
 loadCms().then(() => {
   if (initialFilter && initialFilter !== 'all') applyFilter(initialFilter)
   void particles()

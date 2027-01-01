@@ -13,6 +13,8 @@ export const OWN = {
     share: 'Share', shareTg: 'Telegram', shareWa: 'WhatsApp', shareIg: 'Instagram', copy: 'Copy link', save: 'Save poster',
     book: 'Book now', back: 'Back', events: 'Events', quests: 'Quests', tours: 'Tours', partners: 'Partners',
     about: 'About agency', upcoming: 'Upcoming events', secret: 'Secret events', gallery: 'Gallery', video: 'Video',
+    realty: 'Real estate', presentation: 'Presentation', enquire: 'Send a request',
+    invite: 'Invite a friend', scanQr: 'Scan the QR code to share the app', startOnboarding: 'Start onboarding',
     bookNow: 'Book now', details: 'Details', conditions: 'Conditions', date: 'Date', noEvents: 'No events yet',
     comingSoon: 'Coming soon', open: 'Open', managers: 'Event managers', managerRole: 'Event manager',
     hintTg: 'Telegram will open with a ready message. The link shows a preview: cover, title and short description. It opens this item in the app.',
@@ -28,6 +30,8 @@ export const OWN = {
     share: 'Поделиться', shareTg: 'Telegram', shareWa: 'WhatsApp', shareIg: 'Instagram', copy: 'Скопировать ссылку', save: 'Сохранить афишу',
     book: 'Забронировать', back: 'Назад', events: 'Мероприятия', quests: 'Квесты', tours: 'Туры', partners: 'Партнёры',
     about: 'Об агентстве', upcoming: 'Ближайшие мероприятия', secret: 'Секретные мероприятия', gallery: 'Галерея', video: 'Видео',
+    realty: 'Недвижимость', presentation: 'Смотреть презентацию', enquire: 'Оставить заявку',
+    invite: 'Пригласить друга', scanQr: 'Отсканируйте QR-код, чтобы поделиться приложением', startOnboarding: 'Начать онбординг',
     bookNow: 'Бронировать', details: 'Подробности', conditions: 'Условия', date: 'Дата', noEvents: 'Мероприятий пока нет',
     comingSoon: 'Скоро', open: 'Открыть', managers: 'Менеджеры событий', managerRole: 'Менеджер событий',
     hintTg: 'Откроется Telegram с готовым сообщением. По ссылке будет превью: обложка, название и краткое описание. Ссылка открывает этот материал в приложении.',
@@ -36,6 +40,19 @@ export const OWN = {
     hintIgDone: 'Афиша сохранена. Текст со ссылкой скопирован. Откройте Instagram и опубликуйте пост или сторис.',
     copied: 'Текст и ссылка скопированы.', posterSaved: 'Афиша сохранена.', swipe: 'Листайте фото',
     bad: { object: 'Выберите одно', choice: 'Выберите одно', text: 'Напишите пару слов, до 400 букв', date: 'С сегодняшнего дня, в пределах двух лет', contact: 'Телефон от 7 до 15 цифр или @имя' } },
+  he: { next: 'הבא', lang: 'עברית', pick: 'בחר', sent: 'נשלח', kept: 'הבקשה מוכנה', edit: 'שינוי',
+    nobody: 'זוהי תצוגה מקדימה: הבקשה לא התקבלה. הנמען עוד לא חובר.', refused: 'לא נשלח. נסו שוב.',
+    door: 'בכניסה', square: 'משבצת', threw: 'הוטל', snake: 'נחש מוביל למטה', arrow: 'חץ מוביל למעלה',
+    stay: 'דילוג על התור', won: 'הדרך הושלמה', burn: 'שלושה שישי: חזרה להתחלה.',
+    share: 'שיתוף', shareTg: 'Telegram', shareWa: 'WhatsApp', shareIg: 'Instagram', copy: 'העתקת קישור', save: 'שמירת כרזה',
+    book: 'הזמנה', back: 'חזרה', events: 'אירועים', quests: 'משימות', tours: 'טיולים', partners: 'שותפים',
+    about: 'אודות', upcoming: 'אירועים קרובים', secret: 'אירועים סודיים', gallery: 'גלריה', video: 'וידאו',
+    bookNow: 'להזמין', details: 'פרטים', conditions: 'תנאים', date: 'תאריך', noEvents: 'אין אירועים עדיין',
+    comingSoon: 'בקרוב', open: 'פתיחה', managers: 'מנהלי אירועים', managerRole: 'מנהל אירועים',
+    hintTg: 'Telegram יפתח עם הודעה מוכנה.', hintWa: 'WhatsApp יפתח עם הודעה מוכנה.', hintIg: 'Instagram לא מקבל תצוגה מקדימה.',
+    hintIgDone: 'הכרזה נשמרה.', copied: 'הקישור הועתק.', posterSaved: 'הכרזה נשמרה.', swipe: 'גללו תמונות',
+    bad: { object: 'בחרו אחד', choice: 'בחרו אחד', text: 'כתבו כמה מילים', date: 'מהיום, עד שנתיים', contact: 'טלפון או @שם' },
+    realty: 'נדל\"ן', presentation: 'מצגת', enquire: 'שליחת בקשה', invite: 'הזמנת חבר', scanQr: 'סריקת QR לשיתוף האפליקציה', startOnboarding: 'התחלת היכרות' },
 }
 
 export const esc = s => String(s).replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -47,32 +64,31 @@ const fmtDate = (iso, lang) => {
 const isPast = iso => !iso || new Date(iso) < new Date(new Date().setHours(0, 0, 0, 0))
 
 export function page(c, law, facts, lang, cms, ctx) {
-  const t = s => esc(lang === 'ru' ? (facts.ru[s] ?? s) : s)
-  const own = OWN[lang]
+  const t = s => esc(lang === 'en' ? s : ((facts[lang] && facts[lang][s]) ?? s))
+  const own = OWN[lang] || OWN.en
   const icon = name => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">${facts.marks[name]}</svg>`
   const head = i => `<header class="head"><h1>${t(c.SCREEN_WORDS[i])}</h1><p class="lead">${t(c.SCREEN_LINES[i])}</p></header>`
 
   const grouped = () => Array.isArray(c.OBJ_GROUPS)
   const filterBar = () => grouped()
-    ? `<div class="filters" role="group" aria-label="${t('Filter')}">${['all', 'tours', 'events', 'quests'].map((g, n) => `<button type="button" class="kit-chip" data-filter="${g}" aria-pressed="${g === 'all'}">${t(c.FILTER_LABELS[n])}</button>`).join('')}</div>`
+    ? `<div class="filters" role="group" aria-label="${t('Filter')}">${['all', 'tours', 'events', 'quests', 'estates'].map((g, n) => `<button type="button" class="kit-chip" data-filter="${g}" aria-pressed="${g === 'all'}">${t(c.FILTER_LABELS[n])}</button>`).join('')}</div>`
     : ''
   // Filtering is handled in app.js so the URL stays in sync and tabs share one logic.
   const filterScript = () => ''
-  const tabs = grouped()
-    ? [0, 1, 1, 2].map((si, i) => {
-        const f = i === 1 ? 'tours' : i === 2 ? 'events' : ''
-        const label = i === 2 ? t(c.FILTER_LABELS[2]) : t(c.SCREEN_TABS[si])
-        const mark = i === 2 ? 'mic' : c.SCREEN_MARKS[si]
-        const attrs = ` data-go="${c.SCREEN_IDS[si]}"`
-        return `<button type="button" class="tab"${attrs}` + (f ? ` data-filter="${f}"` : '') + `${i ? '' : ' aria-current="page"'}>${icon(mark)}<span>${label}</span></button>`
-      }).join('')
-    : c.SCREEN_IDS.map((id, i) => `<button type="button" class="tab" data-go="${id}"${i ? '' : ' aria-current="page"'}>${icon(c.SCREEN_MARKS[i])}<span>${t(c.SCREEN_TABS[i])}</span></button>`).join('')
+  const infoScreens = c.SCREEN_KINDS.map((k, n) => (k === 'info' ? n : -1)).filter(n => n >= 0)
+  const tabDefs = grouped()
+    ? [[0, ''], [1, 'tours'], [1, 'events'], [1, 'quests'], [1, 'estates'], [2, ''], ...infoScreens.map(n => [n, ''])]
+    : c.SCREEN_IDS.map((_, n) => [n, ''])
+  const tabLabel = (si, f) => (f === 'events' ? c.FILTER_LABELS[2] : f === 'quests' ? c.FILTER_LABELS[3] : f === 'estates' ? c.FILTER_LABELS[4] : c.SCREEN_TABS[si])
+  const tabMark = (si, f) => (f === 'events' ? 'mic' : f === 'quests' ? 'sparkles' : f === 'tours' ? c.SCREEN_MARKS[1] : f === 'estates' ? (c.FILTER_MARKS?.[3] ?? c.SCREEN_MARKS[si]) : c.SCREEN_MARKS[si])
+  const tabs = tabDefs.map(([si, f], i) => `<button type="button" class="tab" data-go="${c.SCREEN_IDS[si]}"` + (f ? ` data-filter="${f}"` : '') + `${i ? '' : ' aria-current="page"'}>${icon(tabMark(si, f))}<span>${t(tabLabel(si, f))}</span></button>`).join('')
 
   // ---------- CMS media ----------
   const events = (cms && cms.events) || []
   const quests = (cms && cms.quests) || []
   const tours = (cms && cms.tours) || []
   const partners = (cms && cms.partners) || []
+  const estates = (cms && cms.estates) || []
   const managers = (cms && cms.managers) || []
   const about = (cms && cms.about) || {}
   const now = new Date(); now.setHours(0, 0, 0, 0)
@@ -80,8 +96,8 @@ export function page(c, law, facts, lang, cms, ctx) {
   const upcoming = future.filter(e => !e.is_secret).slice(0, 3)
   const secretEvents = future.filter(e => e.is_secret)
 
-  const kindLabel = (kind) => t(kind === 'event' ? 'events' : kind === 'quest' ? 'quests' : kind === 'tour' ? 'tours' : 'partners')
-  const coverOf = (item, kind) => item.cover || `https://app.t27.ai/goodtime-media/${kind}.jpg`
+  const kindLabel = (kind) => kind === 'estate' ? own.realty : t(kind === 'event' ? 'events' : kind === 'quest' ? 'quests' : kind === 'tour' ? 'tours' : 'partners')
+  const coverOf = (item, kind) => item.cover || ''
 
   const managerCard = (m) => `<li class="team-card kit-card"><div class="team-ava" aria-hidden="true">${esc((m.title || '?').trim().slice(0, 1).toUpperCase())}</div><div class="team-info"><b>${esc(m.title)}</b><span>${esc(m.role || own.managerRole)}</span>${m.description ? `<p>${esc(m.description)}</p>` : ''}</div></li>`
 
@@ -120,14 +136,15 @@ export function page(c, law, facts, lang, cms, ctx) {
       <div class="detail-cover" style="background-image:url(${esc(cover)})"></div>
       <div class="detail-body">
         <div class="detail-head">
-          <div class="detail-meta"><span class="detail-kind">${kindLabel(kind)}</span>${kind === 'event' ? `<span class="detail-date">${own.date}: ${fmtDate(item.date, lang)}</span>` : ''}${kind === 'event' ? `<span class="detail-cond">${own.conditions}: ${esc(item.conditions || '')}</span>` : ''}</div>
+          <div class="detail-meta"><span class="detail-kind">${kindLabel(kind)}</span>${kind === 'event' ? `<span class="detail-date">${own.date}: ${fmtDate(item.date, lang)}</span>` : ''}${kind === 'event' ? `<span class="detail-cond">${own.conditions}: ${esc(item.conditions || '')}</span>` : ''}${kind === 'estate' && item.price ? `<span class="detail-price">${esc(item.price)}</span>` : ''}${kind === 'estate' && item.specs ? `<span class="detail-cond">${esc(item.specs)}</span>` : ''}${kind === 'estate' && item.status ? `<span class="detail-date">${esc(item.status)}</span>` : ''}</div>
           <h1 class="detail-title">${esc(item.title)}</h1>
         </div>
         <p class="detail-desc">${esc(item.description)}</p>
         ${(hasGal || hasVideo) ? mediaGallery(item) : ''}
         <div class="detail-actions">
           ${kind === 'partner' && item.link ? `<a href="${esc(item.link)}" target="_blank" rel="noopener" class="kit-primary wide">${item.button || own.open}</a>` : ''}
-          ${(kind === 'event' || kind === 'quest' || kind === 'tour') ? `<button type="button" class="kit-primary wide media-book" data-${kind}="${esc(item.id)}">${own.bookNow}</button>` : ''}
+          ${kind === 'estate' && item.link ? `<a href="${esc(item.link)}" target="_blank" rel="noopener" class="kit-primary wide">${item.button || own.presentation}</a>` : ''}
+          ${(kind === 'event' || kind === 'quest' || kind === 'tour' || kind === 'estate') ? `<button type="button" class="kit-primary wide media-book" data-${kind}="${esc(item.id)}">${kind === 'estate' ? own.enquire : own.bookNow}</button>` : ''}
           <button type="button" class="kit-quiet wide media-share" data-share="${kind}:${esc(item.id)}">${own.share}</button>
         </div>
       </div>
@@ -174,6 +191,21 @@ ${aboutBlock}
           </div>
         </article></li>`
       }
+      const cmsEstates = (cms && cms.estates) || []
+      const estateCard = (item) => {
+        const cover = item.cover || (item.gallery && item.gallery[0]) || ''
+        const badges = [`<span class="feature-badge">${own.realty}</span>`]
+        if (item.price) badges.push(`<span class="feature-badge feature-badge--price">${esc(item.price)}</span>`)
+        return `<li data-group="estates"><article class="feature-card estate-card" data-estate="${esc(item.id)}" role="button" tabindex="0">
+          <div class="feature-cover${cover ? '' : ' estate-cover--empty'}" style="background-image:url(${esc(cover)})">${cover ? '' : icon('house')}<div class="feature-badges">${badges.join('')}</div></div>
+          <div class="feature-body">
+            <h3 class="feature-title">${esc(item.title)}</h3>
+            ${item.specs ? `<p class="estate-specs">${esc(item.specs)}</p>` : ''}
+            <p class="feature-desc">${esc(item.description || '')}</p>
+            <div class="feature-meta"><span>${esc(item.status || '')}</span><span class="feature-more">${own.details}</span></div>
+          </div>
+        </article></li>`
+      }
       const cmsItems = (cms && Array.isArray(cms.items)) ? cms.items : []
       const itemCard = (it) => `<li data-group="all"><article class="feature-card" data-cms-item="${esc(it.id || '')}">
           <div class="feature-cover" style="background-image:url(${esc(it.cover || (it.gallery && it.gallery[0]) || '')})"></div>
@@ -189,28 +221,38 @@ ${aboutBlock}
         ...cmsEvents.map(e => featureCard(e, 'event')),
         ...cmsTours.map(t => featureCard(t, 'tour')),
         ...cmsQuests.map(q => featureCard(q, 'quest')),
+        ...cmsEstates.map(estateCard),
       ].join('')
       return `${head(i)}${filterBar()}<ul class="objects">${cmsItems.map(itemCard).join('')}${cmsRows}${specRows}</ul>`
     },
+    info: i => `${head(i)}<ul class="info-list">${c.SLIDE_WORDS.map((w, k) => `<li class="info-block"><h2>${t(w)}</h2><p>${t(c.SLIDE_LINES[k] ?? '')}</p></li>`).join('')}</ul>
+<section class="referral-block">
+  <h2>${own.invite}</h2>
+  <p class="lead">${own.scanQr}</p>
+  <img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent('https://app.t27.ai/apps/goodtime/')}" alt="QR" />
+  <button type="button" class="kit-primary wide" data-onboard>${own.startOnboarding}</button>
+</section>`,
     form: i => `${head(i)}<form novalidate>${c.FIELD_IDS.map((id, k) => field(id, k)).join('')}\n<button type="submit" class="kit-primary wide">${t(c.SEND)}</button></form><section class="done" hidden tabindex="-1" aria-live="polite"></section>`,
     board: i => `${head(i)}<div class="play"><p class="told" role="status"></p>\n<button type="button" class="kit-primary wide" data-roll>${t(c.ROLL)}</button></div>${board()}`,
     media: i => {
       const sel = ctx && ctx.mediaSelected
-      if (sel && sel.kind === 'about') return `${head(i)}${aboutBlock}`
+      if (sel && sel.kind === 'about') return `${aboutBlock}`
       if (sel) {
         let item
         if (sel.kind === 'event') item = events.find(e => e.id === sel.id)
         else if (sel.kind === 'quest') item = quests.find(q => q.id === sel.id)
         else if (sel.kind === 'tour') item = tours.find(t => t.id === sel.id)
         else if (sel.kind === 'partner') item = partners.find(p => p.id === sel.id)
-        if (!item) return `${head(i)}<p>${own.none || t('Choose an item from the list')}</p><button type="button" class="kit-quiet wide" data-media-back>${own.back}</button>`
-        return `${head(i)}${mediaDetail(item, sel.kind)}`
+        else if (sel.kind === 'estate') item = estates.find(e => e.id === sel.id)
+        if (!item) return `<p>${own.none || t('Choose an item from the list')}</p><button type="button" class="kit-quiet wide" data-media-back>${own.back}</button>`
+        return `${mediaDetail(item, sel.kind)}`
       }
       const allCards = [
         ...events.map(e => ({ ...e, kind: 'event' })),
         ...quests.map(q => ({ ...q, kind: 'quest' })),
         ...tours.map(t => ({ ...t, kind: 'tour' })),
-        ...partners.map(p => ({ ...p, kind: 'partner' }))
+        ...partners.map(p => ({ ...p, kind: 'partner' })),
+        ...estates.map(e => ({ ...e, kind: 'estate' }))
       ]
       const team = managers.length ? `<div class="home-block"><h2>${own.managers}</h2><ul class="team-grid">${managers.map(managerCard).join('')}</ul></div>` : ''
       return `${head(i)}${team}${filterBar()}<ul class="objects media-grid">${allCards.map(item => mediaCard(item, item.kind)).join('')}</ul>`
@@ -258,7 +300,7 @@ ${aboutBlock}
   const aboutBlock = about && about.title ? `<section class="about-block"><div class="about-cover" style="background-image:url(${esc(about.cover || '')})"></div><div class="about-body"><h2>${esc(about.title)}</h2><div class="about-text">${esc(about.text).replace(/\n/g, '<br>')}</div><button type="button" class="kit-quiet wide media-share" data-share="about">${own.share}</button></div></section>` : ''
 
   return `<div class="plate" aria-hidden="true"><svg class="nn-dust" viewBox="0 0 100 100"></svg></div>
-<div class="bar"><b>${esc(c.NAME)}</b><button type="button" class="kit-quiet" data-lang>${own.lang}</button></div>
+<div class="bar"><b>${esc(c.NAME)}</b><select class="kit-quiet lang-select" data-lang-select aria-label="Language">${(['en', ...Object.keys(facts || {}).filter(k => k !== 'marks' && k !== 'letters')]).map(l => `<option value="${esc(l)}" ${l === lang ? 'selected' : ''}>${esc(({en:'English',ru:'Русский',he:'עברית'})[l] || l)}</option>`).join('')}</select></div>
 <main>${c.SCREEN_IDS.map((id, i) => `<section id="${id}" class="screen screen--${c.SCREEN_KINDS[i]}"${i ? ' hidden' : ''}>${draw[c.SCREEN_KINDS[i]](i)}</section>`).join('')}</main>
 <nav class="tabs" aria-label="${esc(c.NAME)}">${tabs}</nav>${filterScript()}
 <div class="lightbox" hidden><div class="lb-img" style="background-image:url('')"></div><button type="button" class="lb-nav lb-prev" data-lb-nav="-1" aria-label="${own.back}">‹</button><button type="button" class="lb-nav lb-next" data-lb-nav="1" aria-label="${own.open}">›</button><button type="button" class="kit-quiet" data-media-close-lb>${own.back}</button></div>
