@@ -41,7 +41,7 @@ export async function make(dir, id, out = join(ROOT, 'dist')) {
   if (own.fail !== 0 || own.pass !== tests) bad.push(`the spec's own tests: ${own.pass} of ${tests} pass`)
   if (bad.length) throw Object.assign(new Error(`${id} cannot be built:\n- ${bad.join('\n- ')}`), { bad })
 
-  const used = [...new Set([client.MARK, ...client.SCREEN_MARKS, ...client.SLIDE_MARKS, ...(client.OBJ_MARKS ?? [])])]
+  const used = [...new Set([client.MARK, ...client.SCREEN_MARKS, ...client.SLIDE_MARKS, ...(client.FILTER_MARKS ?? []), ...(client.OBJ_MARKS ?? [])])]
   const words = Object.fromEntries(texts(client).map(t => [t, ru[t]]))
   const text = [...new Set(Object.entries({ ...words, [client.NAME]: '' }).flat().join(''))]
   const letters = JSON.parse(read('kit/letters.json'))

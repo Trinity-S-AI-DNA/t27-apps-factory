@@ -2,6 +2,7 @@
   "Home": "Главная",
   "Tours": "Туры",
   "Plan": "План",
+  "Media": "Медиа",
   "All": "Все",
   "Events": "События",
   "Quests": "Квесты",
@@ -10,6 +11,7 @@
   "The plan": "План поездки",
   "10 island tours, private events and quests on Koh Phangan.": "10 туров по острову, частные события и квесты на Пангане.",
   "The date, the place and the guests: the rest is ours.": "Дата, место и гости: остальное за нами.",
+  "Photos, videos and details of every event, tour and quest.": "Фото, видео и детали каждого события, тура и квеста.",
   "Good time": "Хорошее время",
   "Island tours": "Туры по острову",
   "Parties": "Вечеринки",
@@ -66,5 +68,13 @@
   "Yes": "Да",
   "Help me find one": "Помогите найти",
   "Send the plan": "Отправить план",
-  "Media": "Медиа"
+  "About": "О нас",
+  "Villas": "Виллы",
+  "Villas in Srithanu: Palm Paradise, Tropical Paradise and Sunset Paradise.": "Виллы в Шритану: Palm Paradise, Tropical Paradise и Sunset Paradise.",
+  "Invite a friend": "Пригласить друга",
+  "Scan the QR code to share the app": "Отсканируйте QR-код, чтобы поделиться приложением",
+  "Start onboarding": "Начать онбординг",
+  "Back": "Назад",
+  "Next": "Далее",
+  "Done": "Готово"
 }
