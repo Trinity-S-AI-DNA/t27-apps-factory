@@ -1,0 +1,686 @@
+# GIVEL CRM (tma_server on 8791), shared by the duckdns and concierge hosts.
+# Reads of leads/chats/clients/export go through the CRM's own auth() first
+# (law givel_tma tma_admin_ok): a PUT probe answers 403 denied, 405 allowed.
+# 2026-11-09: these reads were public; only the aggregates below stay public.
+(givel_crm) {
+	handle /tma/* {
+		@tmaread {
+			method GET HEAD
+			path /tma/api/*
+			not path /tma/api/stats /tma/api/followup-stats /tma/api/photo-stats
+		}
+		reverse_proxy @tmaread 127.0.0.1:8791 {
+			method PUT
+			rewrite /tma/api/authcheck
+			@authed status 405
+			handle_response @authed {
+			}
+		}
+		reverse_proxy 127.0.0.1:8791
+	}
+}
+
+igor-house.duckdns.org {
+	handle /ladder/* {
+		basic_auth {
+			ladder {$T27_BASIC_AUTH_HASH}
+		}
+		uri strip_prefix /ladder
+		reverse_proxy 127.0.0.1:3131
+	}
+	handle_path /reels/* {
+		root * /opt/givel-leadbot/reels_out
+		file_server
+	}
+
+	handle_path /site/* {
+		root * /opt/givel-leadbot/site
+		file_server
+	}
+	handle /vibee/* {
+		uri strip_prefix /vibee
+		reverse_proxy 127.0.0.1:18090
+	}
+	handle /photos/* {
+		uri strip_prefix /photos
+		root * /opt/givel-leadbot/photos
+		file_server
+	}
+	import givel_crm
+	handle /api/lead* {
+		reverse_proxy localhost:8890
+	}
+	handle /api/smart-search* {
+		reverse_proxy localhost:8890
+	}
+	handle /api/ai-chat* {
+		reverse_proxy localhost:8890
+	}
+	handle /api/services* {
+		reverse_proxy localhost:8890
+	}
+	handle /api/service-request* {
+		reverse_proxy localhost:8890
+	}
+	handle /media/* {
+		uri strip_prefix /media
+		reverse_proxy localhost:8891
+	}
+	# DOWN since before 2026-10-27 (upstream 8892 refuses; specs/site/givel.t27 records it):
+	# handle /oauth/threads* {
+	#     reverse_proxy localhost:8892
+	# }
+	handle /catalog-api/* {
+		uri strip_prefix /catalog-api
+		reverse_proxy localhost:8893
+	}
+	# DOWN since before 2026-10-27 (upstream 5678 refuses). Caddy's default for an
+	# unmatched path is an EMPTY 200 -- a lie of success -- so the terminal handle
+	# answers 404 honestly instead:
+	handle / {
+		redir https://igor-house.duckdns.org/site/ 302
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+app.t27.ai {
+	@t27live path /live/* /watch/*
+	handle @t27live {
+		header ?Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://t27.ai"
+		reverse_proxy 127.0.0.1:8090 {
+			flush_interval -1
+		}
+	}
+	@t27face path /api/face/*
+	handle @t27face {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27replies path /api/replies /api/replies/*
+	handle @t27replies {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27voice path /api/voiceover /api/voiceover/*
+	handle @t27voice {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27invite path /api/invite /api/invite/* /i/*
+	handle @t27invite {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27files path /api/files /api/files/*
+	handle @t27files {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27promo path /api/promo /api/promo/*
+	handle @t27promo {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27chats path /api/chats
+	handle @t27chats {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27rooms path /api/rooms /api/rooms/*
+	handle @t27rooms {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27crew path /api/crew
+	handle @t27crew {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27road path /api/onboarding/*
+	handle @t27road {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27mcp path /mcp
+	handle @t27mcp {
+		reverse_proxy 127.0.0.1:8095 127.0.0.1:8090 {
+			lb_policy first
+			lb_try_duration 3s
+			fail_duration 10s
+		}
+	}
+	@t27keys path /api/agent/keys /api/agent/keys/*
+	handle @t27keys {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27passport path /api/passport /api/passport/*
+	handle @t27passport {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27agent path /api/agent/models /api/agent/run
+		handle_path /goodtime-media/* {
+		root * /srv/t27-live/goodtime/media
+		header Access-Control-Allow-Origin "*"
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+	handle /cms/* {
+		reverse_proxy 127.0.0.1:3048
+	}
+	handle /share/* {
+		reverse_proxy 127.0.0.1:3048
+	}
+	handle_path /builder-api/* {
+		reverse_proxy 127.0.0.1:3048
+	}
+	handle /t27-999-tab.js {
+		root * /srv/t27-builder-ui
+		header Cache-Control "no-store"
+		file_server
+	}
+	handle /builder {
+		redir /builder/ 308
+	}
+	handle_path /builder/* {
+		root * /srv/t27-builder-ui
+		header Cache-Control "no-store"
+		try_files {path} /index.html
+		file_server
+	}
+	handle /999 {
+		redir /999/ 308
+	}
+	handle_path /999/* {
+		root * /srv/t27-live/t27v999/current
+		header Cache-Control "no-store"
+		file_server
+	}
+	handle /apps/goodtime {
+		redir * /apps/goodtime/ 308
+	}
+	handle_path /apps/goodtime/* {
+		root * /srv/t27-live/goodtime/current
+		header Cache-Control "no-store"
+		file_server
+	}
+	handle_path /apps/teahouse/* {
+		root * /srv/t27-live/teahouse/current
+		header Cache-Control "no-store"
+		file_server
+	}
+	handle_path /apps/bakery/* {
+		root * /srv/t27-live/bakery/current
+		header Cache-Control "no-store"
+		file_server
+	}
+	handle @t27agent {
+		reverse_proxy 127.0.0.1:8093
+	}
+	# DeepSeek Harness web frontend — static SPA (apps/web/dist)
+	handle /dsh {
+		redir /dsh/ 308
+	}
+	handle /dsh* {
+		uri strip_prefix /dsh
+		root * /opt/dsh/dist
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Telegram Mini App (order FIX_MINI_APP_ON_VPS, 2026-11-25):
+	# /health + /api/* -> render on 8090 (same table as
+	# t27ai-130-17-9-230.sslip.io), everything else -> the editor
+	# container serving the player SPA on 127.0.0.1:8099.
+	handle_path /reels/* {
+		root * /opt/givel-leadbot/reels_out
+		file_server
+	}
+	@browser_api path /browser-api/*
+	handle @browser_api {
+		reverse_proxy 127.0.0.1:3010
+	}
+	# The Queen's board (deployment/queen-server). Reading only, and only the
+	# doors made public: the same server also has /mcp, /vault and /agents.
+	@queen {
+		method GET
+		path /api/queen/status /api/queen/public-*
+	}
+	handle @queen {
+		uri strip_prefix /api
+		reverse_proxy 127.0.0.1:8097
+	}
+	@t27callback path /api/video-callback /api/video-callback/*
+	handle @t27callback {
+		reverse_proxy 127.0.0.1:8096
+	}
+	@render path /health /api/* /mcp /s3* /proxy/*
+	handle @render {
+		reverse_proxy 127.0.0.1:8090 {
+			health_uri /health
+			health_interval 30s
+			health_timeout 10s
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8099
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}
+
+130-17-9-230.sslip.io {
+	import givel_crm
+	encode zstd gzip
+	# Security headers (Lighthouse Best Practices), 2026-11-08. frame-ancestors
+	# must keep Telegram Web able to embed the Mini App.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+		-Server
+	}
+	@uploads path /assets/uploads/*
+	header @uploads Cache-Control "public, max-age=31536000, immutable"
+	# TRI CLAW TMA (tenant GIVEL), 2026-11-08: static SPA straight from dist/.
+	# The old upstream 8081 was dead (502) and the debug python server on 8095
+	# exposed the whole repo dir incl. .env; it is stopped and disabled.
+	@hashed path_regexp hashed -[a-f0-9]{8,16}(_bg\.wasm|\.js|\.css)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@doc not path *.wasm *.js *.css /assets/* /snippets/* /api/*
+	@api path /api/*
+	header @api Cache-Control "no-store"
+	header @doc Cache-Control "no-cache"
+	@dot path */.*
+	respond @dot 404
+	# AI browser (remote-browser-per-user), 2026-11-12: same-origin proxy so
+	# the viewer session cookie stays first-party (SameSite=Lax rule).
+	@browserapi path /api/browser/* /live/*
+	reverse_proxy @browserapi 127.0.0.1:8090
+	root * /opt/tri-claw/dist
+	@lead path /api/health /api/turbo-lead /api/managers/me /api/chat /api/chat/ingest /api/catalog/edits /api/catalog/items /api/catalog/items/full /api/catalog/photo /api/catalog/photo/* /api/web-lead /api/partner/stats /api/service-event
+	reverse_proxy @lead 127.0.0.1:8792
+	@spa {
+		not path /api/health /api/turbo-lead /api/managers/me /api/chat /api/chat/ingest /api/catalog/edits /api/catalog/items /api/catalog/items/full /api/catalog/photo /api/catalog/photo/* /api/web-lead /api/partner/stats /api/service-event /robots.txt /tma/* /api/browser/* /live/*
+		file {path} /index.html
+	}
+	rewrite @spa {file_match.relative}
+	file_server {
+		precompressed br zstd gzip
+	}
+}
+
+woody-130-17-9-230.sslip.io, good-time-agency-130-17-9-230.sslip.io {
+	@api {
+		path /api/*
+	}
+	handle @api {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		@hashed {
+			path /good-time-agency-* /good_time_agency-* /snippets/* /assets/*
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		# PHI LOOP #70 follow-up: extension-less SPA routes (/quests,
+		# /calendar, ...) fell through to heuristic caching, so browsers
+		# pinned an old index.html and users kept seeing pre-deploy
+		# builds. Hashed assets have dots and stay immutable; /api is
+		# handled by the block above, so this never touches it.
+		@shell path / /index.html /sw.js /about-agency /accessories /admin /agency/quests /agency/quests/:id /application /calendar /cart /catalog /checkout /events /events/:id /game /garden /menu /my-bookings /orders /orders/:id /profile /quests /referrals /secret-events /services /sets /skate /sommelier /success/:id /tea /tech-tree /tours /transport
+		header @shell Cache-Control "no-store"
+		encode zstd gzip
+		root * /opt/good-time-agency/dist
+		try_files {path} /index.html
+		file_server {
+			precompressed br zstd gzip
+		}
+	}
+}
+
+# Caddy site block for the t27ai render. ADD it to /etc/caddy/Caddyfile as a
+# new block; never edit another project's block. Run `caddy validate` before
+# `systemctl reload caddy`. sslip.io resolves the name to the VPS address with
+# no DNS record of ours, and Caddy gets the certificate by itself.
+#
+# Only /health and /api/* leave the host; the key-gated agent and mcp routes
+# stay on loopback (the bot calls them locally).
+
+
+# GIVEL Mini App (TRI CLAW / tri-claw-concierge)
+givel.130-17-9-230.sslip.io {
+	encode zstd gzip
+	root * /opt/tri-claw/dist
+	try_files {path} /index.html
+	file_server
+}
+t27ai-130-17-9-230.sslip.io {
+	@t27live path /live/* /watch/*
+	handle @t27live {
+		header ?Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://t27.ai"
+		reverse_proxy 127.0.0.1:8090 {
+			flush_interval -1
+		}
+	}
+	@t27face path /api/face/*
+	handle @t27face {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27replies path /api/replies /api/replies/*
+	handle @t27replies {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27voice path /api/voiceover /api/voiceover/*
+	handle @t27voice {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27invite path /api/invite /api/invite/* /i/*
+	handle @t27invite {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27files path /api/files /api/files/*
+	handle @t27files {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27promo path /api/promo /api/promo/*
+	handle @t27promo {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27chats path /api/chats
+	handle @t27chats {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27rooms path /api/rooms /api/rooms/*
+	handle @t27rooms {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27crew path /api/crew
+	handle @t27crew {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27road path /api/onboarding/*
+	handle @t27road {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27mcp path /mcp
+	handle @t27mcp {
+		reverse_proxy 127.0.0.1:8095 127.0.0.1:8090 {
+			lb_policy first
+			lb_try_duration 3s
+			fail_duration 10s
+		}
+	}
+	@t27keys path /api/agent/keys /api/agent/keys/*
+	handle @t27keys {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27passport path /api/passport /api/passport/*
+	handle @t27passport {
+		reverse_proxy 127.0.0.1:8095
+	}
+	@t27agent path /api/agent/models /api/agent/run
+	handle @t27agent {
+		reverse_proxy 127.0.0.1:8093
+	}
+	encode zstd gzip
+	@render path /health /api/* /mcp /s3* /proxy/*
+	handle @render {
+		reverse_proxy 127.0.0.1:8090 {
+			health_uri /health
+			health_interval 30s
+			health_timeout 10s
+		}
+	}
+	handle {
+		respond "not found" 404
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}
+
+# GIVEL app API (t27.ai/apps/givel injects this origin). ADD block; do not
+# edit another project's block. Run 'caddy validate' before 'systemctl reload caddy'.
+givel-api-130-17-9-230.sslip.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3001
+}
+
+# Woody Community app: static dist + API on one origin. ADD block; never edit
+# another project's block. 'caddy validate' before 'systemctl reload caddy'.
+woody-app-130-17-9-230.sslip.io {
+	encode zstd gzip
+	handle /uploads/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle /admin/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle /webhook/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle /health {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		root * /opt/woody-weed-bot/dist
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+		header /woody-weed-bot-* Cache-Control public, max-age=31536000, immutable
+		header /assets/* Cache-Control public, max-age=31536000, immutable
+		header Cache-Control no-store
+	}
+}
+
+# GIVEL Mini App on app.givelphuket.com (2026-11-25; apex+www moved to the
+# client landing block at the end of this file same day).
+# Same artifact as 130-17-9-230.sslip.io: /opt/tri-claw/dist. The client
+# manages this DNS record in his own Cloudflare zone (DNS only, grey cloud).
+app.givelphuket.com {
+	import givel_crm
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+		-Server
+	}
+	@uploads path /assets/uploads/*
+	header @uploads Cache-Control "public, max-age=31536000, immutable"
+	@hashed path_regexp hashed -[a-f0-9]{8,16}(_bg\.wasm|\.js|\.css)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@doc not path *.wasm *.js *.css /assets/* /snippets/*
+	header @doc Cache-Control "no-cache"
+	@dot path */.*
+	respond @dot 404
+	@browserapi path /api/browser/* /live/*
+	reverse_proxy @browserapi 127.0.0.1:8090
+	root * /opt/tri-claw/dist
+	@lead path /api/turbo-lead /api/managers/me /api/chat /api/chat/ingest /api/catalog/edits /api/catalog/items /api/catalog/items/full /api/catalog/photo /api/catalog/photo/*
+	reverse_proxy @lead 127.0.0.1:8792
+	@spa {
+		not path /api/turbo-lead /api/managers/me /api/chat /api/chat/ingest /api/catalog/edits /api/catalog/items /api/catalog/items/full /api/catalog/photo /api/catalog/photo/* /robots.txt /tma/* /api/browser/* /live/*
+		file {path} /index.html
+	}
+	rewrite @spa {file_match.relative}
+	file_server {
+		precompressed br zstd gzip
+	}
+}
+
+# Dedicated hosts for the three community apps (stable, no GitHub/ISP cache).
+# ADD blocks; never edit another project's block. 'caddy validate' before reload.
+givel-app-130-17-9-230.sslip.io {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle /admin/* {
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle {
+		root * /opt/woody-weed-bot/dist
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+		header /woody-weed-bot-* Cache-Control "public, max-age=31536000, immutable"
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		header Cache-Control "no-store"
+	}
+}
+
+turbo-app-130-17-9-230.sslip.io {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle /admin/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		root * /opt/woody-weed-bot/dist
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+		header /woody-weed-bot-* Cache-Control "public, max-age=31536000, immutable"
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		header Cache-Control "no-store"
+	}
+}
+
+# Leela web board companion (t27.ai/apps/leela -> /api/ask). ADD block; never
+# edit another project block. validate before reload.
+leela-ask-130-17-9-230.sslip.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8093
+}
+
+# Leela events marketplace (t27m stage A). ADD block; never edit another
+# project block. validate before reload. Only /health and /api/* leave.
+leela-events-130-17-9-230.sslip.io {
+	encode zstd gzip
+	@events path /health /api/events /api/news
+	handle @events {
+		reverse_proxy 127.0.0.1:8094
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+# Leela resources (photos/clips/manifests) — recovered from local backups.
+# Partial set: 10 of 47 photos so far; manifests stay on the app side until
+# the full set is restored (partial manifests would show broken slides).
+leela-resources-130-17-9-230.sslip.io {
+	encode zstd gzip
+	root * /opt/leela-resources
+	file_server
+}
+
+# editor-130-17-9-230.sslip.io — ОТКЛЮЧЕНО за отсутствием авторизации (2026-12-22).
+# Редактор доступен только через SSH-туннель на 127.0.0.1:8099.
+# editor-130-17-9-230.sslip.io {
+# 	reverse_proxy 127.0.0.1:8099
+# }
+
+# GIVEL client landing (repo Trinity-S-AI-DNA/givelphuket-site -> /opt/givel-site,
+# published to dist/ by ops/deploy.sh; content edits belong to the client).
+# TRI CLAW mini app keeps app.givelphuket.com and 130-17-9-230.sslip.io.
+# ADD block; never edit another project block. validate before reload.
+givelphuket.com, www.givelphuket.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	# AI property search (search.html) -> same service the old site used.
+	@ai path /api/smart-search
+	@photos path /photos/*
+	header @photos Cache-Control "public, max-age=31536000, immutable"
+	reverse_proxy @ai 127.0.0.1:8890
+	root * /opt/givel-site/dist
+	@notphotos not path /photos/*
+	header @notphotos Cache-Control "no-cache"
+	@dot path */.*
+	respond @dot 404
+	file_server
+}
+
+# media-good-time-agency-130-17-9-230.sslip.io — ОТКЛЮЧЕНО за отсутствием авторизации (2026-12-22).
+# S3 хранилище вложений клиентов доступно только через SSH-туннель на 127.0.0.1:9000.
+# media-good-time-agency-130-17-9-230.sslip.io {
+# 	encode zstd gzip
+# 	reverse_proxy 127.0.0.1:9000
+# }
+
+# 2026-12-04: Fornex DNS alias for this box; agent-added per owner GO (DECISION_TLS: GO_FIX_CADDY_SITE_BLOCK)
+331257.fornex.cloud {
+	handle /cms/* {
+		reverse_proxy 127.0.0.1:3048
+	}
+	handle /p/2937c66ed0486dc8d409d34d42b5c8b1/lead {
+		rewrite * /lead
+		reverse_proxy 127.0.0.1:3047
+	}
+	handle_path /p/2937c66ed0486dc8d409d34d42b5c8b1/* {
+		root * /srv/t27-preview/current
+		header {
+			X-Robots-Tag "noindex, nofollow"
+			Cache-Control "no-store"
+		}
+		file_server
+	}
+	handle /p/2937c66ed0486dc8d409d34d42b5c8b1 {
+		redir /p/2937c66ed0486dc8d409d34d42b5c8b1/ 302
+	}
+	handle {
+		respond "panel" 200
+	}
+}
+
+# DeepSeek Harness web GUI (owner-gated), 2026-12-07: live GUI served by the
+# VPS-local dsh web instance on 127.0.0.1:3081 with its own launch-token
+# auth (401 without ?token=).
+# dsh.130-17-9-230.sslip.io {
+# 	encode zstd gzip
+# 	reverse_proxy 127.0.0.1:3081
+# 	header {
+# 		Strict-Transport-Security "max-age=31536000"
+# 		X-Content-Type-Options nosniff
+# 	}
+# }
+
+hermes.130-17-9-230.sslip.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8644
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}
+
+# Infisical self-hosted — secrets management for bots
+infisical.t27.ai {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8088 {
+		header_up Host {upstream_hostport}
+		header_up X-Real-IP {remote}
+		header_up X-Forwarded-For {remote}
+		header_up X-Forwarded-Proto {scheme}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}

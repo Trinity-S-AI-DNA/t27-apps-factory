@@ -11,16 +11,18 @@ module goodtime {
     pub const NAME : str = "Good Time Agency";
     pub const MARK : str = "party";
 
-    pub const SCREEN_IDS : [3]str = ["home", "catalog", "plan"];
-    pub const SCREEN_KINDS : [3]str = ["story", "objects", "form"];
-    pub const SCREEN_TABS : [3]str = ["Home", "Tours", "Plan"];
-    pub const SCREEN_WORDS : [3]str = ["", "Tours and Events", "The plan"];
-    pub const SCREEN_LINES : [3]str = [
+    pub const SCREEN_IDS : [5]str = ["home", "catalog", "plan", "media", "about"];
+    pub const SCREEN_KINDS : [5]str = ["story", "objects", "form", "media", "info"];
+    pub const SCREEN_TABS : [5]str = ["Home", "Tours", "Plan", "Media", "About"];
+    pub const SCREEN_WORDS : [5]str = ["", "Tours and Events", "The plan", "Media", "Good time"];
+    pub const SCREEN_LINES : [5]str = [
         "",
         "10 island tours, private events and quests on Koh Phangan.",
-        "The date, the place and the guests: the rest is ours."
+        "The date, the place and the guests: the rest is ours.",
+        "Photos, videos and details of every event, tour and quest.",
+        ""
     ];
-    pub const SCREEN_MARKS : [3]str = ["house", "palmtree", "send"];
+    pub const SCREEN_MARKS : [5]str = ["house", "palmtree", "send", "sparkles", "party"];
 
     pub const SLIDE_WORDS : [4]str = ["Good time", "Island tours", "Events", "Quests"];
     pub const SLIDE_LINES : [4]str = [
@@ -31,7 +33,14 @@ module goodtime {
     ];
     pub const SLIDE_MARKS : [4]str = ["party", "palmtree", "music", "sparkles"];
 
-    pub const FILTER_LABELS : [4]str = ["All", "Tours", "Events", "Quests"];
+    pub const FILTER_LABELS : [5]str = ["All", "Tours", "Events", "Quests", "Villas"];
+    pub const FILTER_MARKS : [4]str = ["palmtree", "music", "sparkles", "house"];
+    pub const FILTER_LINES : [4]str = [
+        "10 routes across Koh Phangan: base, yoga retreats, party, moto and secret.",
+        "Birthdays, villa rooftop nights, weddings and conferences in one pair of hands.",
+        "Pirate quest, hidden beaches and quad villa routes for your crew.",
+        "Villas in Srithanu: Palm Paradise, Tropical Paradise and Sunset Paradise."
+    ];
 
     // 10 Tours (from tours_screen.rs) + 3 Events + 3 Quests = 16 items
     pub const OBJ_IDS : [16]str = [
@@ -112,7 +121,29 @@ module goodtime {
     pub const FIELD_IF : [6]str = ["", "", "", "", "", ""];
     pub const SEND : str = "Send the plan";
 
+    // Media screen: cover, gallery, video, text, date, link — all from CMS.
+    pub const MEDIA_KINDS : [6]str = ["cover", "gallery", "video", "text", "date", "link"];
+    pub const MEDIA_ASKS : [6]str = [
+        "Cover image", "Photo gallery", "Video", "Description", "Date", "Link"
+    ];
+    pub const MEDIA_HINTS : [6]str = [
+        "Main poster image", "Carousel of photos", "Video file or URL", "What it is about", "When it happens", "External link or button"
+    ];
+    pub const MEDIA_PICKS : [6]str = ["", "", "", "", "", ""];
+    pub const MEDIA_NEEDED : [6]bool = [true, false, false, true, false, false];
+
     pub const NEVER : [5]str = ["guarantee", "cheapest", "$", "THB", "sold out"];
+
+    test "media screen is the fourth tab" {
+        assert(SCREEN_IDS[3] == "media");
+        assert(SCREEN_KINDS[3] == "media");
+        assert(SCREEN_TABS[3] == "Media");
+    }
+    test "media has six field kinds up to the limit" {
+        assert(MEDIA_KINDS[0] == "cover");
+        assert(MEDIA_KINDS[5] == "link");
+        assert(MEDIA_NEEDED[0] == true);
+    }
 
     test "every tour, event and quest can be planned" {
         assert(OBJ_OPENS == SCREEN_IDS[2]);
